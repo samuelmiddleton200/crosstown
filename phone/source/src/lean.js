@@ -24,4 +24,7 @@ export class PBag{constructor(){this.n=0;this.ni=0;this.cap=0;this.grow(1024);th
     if(this.n===this.cap)this.grow(Math.ceil(this.cap*1.5));const i=this.n++;this.P.set([x,y,z],i*3);this.N.set([X,Y,Z],i*4);this.C.set([r,g,bl,65535],i*4);this.W.set([a,b,c],i*3);this.S[i*2]=st;this.S[i*2+1]=seed;this.I[this.ni++]=i}
   geo(){const g=new THREE.BufferGeometry(),n=this.n,B=(d,z,nm)=>new THREE.BufferAttribute(d.slice(0,n*z),z,nm);g.setAttribute('position',B(this.P,3));g.setAttribute('normal',B(this.N,4,true));g.setAttribute('color',B(this.C,4,true));g.setAttribute('aW',B(this.W,3));g.setAttribute('aS',B(this.S,2));const I=this.I.subarray(0,this.ni);g.setIndex(new THREE.BufferAttribute(n<65536?new Uint16Array(I):I.slice(),1));g.packed=1;this.P=this.N=this.C=this.W=this.S=this.I=null;return g}}
 export const bytes=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('missing '+u);return new Uint8Array(await r.arrayBuffer())};
-export const stage=s=>{try{localStorage.setItem('ctp-stage',s)}catch(e){}};
+// how light to run: 1 normal phone, 2 lighter, 3 lightest. The crash screen moves it up.
+export const LV=window.ctL||1;
+export const tick=()=>new Promise(r=>setTimeout(r,40));
+export const stage=s=>window.ctStage?.(s);

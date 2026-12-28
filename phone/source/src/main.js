@@ -3,7 +3,7 @@ import{EffectComposer}from'three/examples/jsm/postprocessing/EffectComposer.js';
 import{RenderPass}from'three/examples/jsm/postprocessing/RenderPass.js';
 import{UnrealBloomPass}from'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import{OutputPass}from'three/examples/jsm/postprocessing/OutputPass.js';
-import*as W from'./world.js';import{pack,forget,stage}from'./lean.js';
+import*as W from'./world.js';import{pack,forget,stage,tick,LV}from'./lean.js';
 import*as M from'./models.js';
 import{propGeos,NEAR,trunkGeo,leafGeo,leafTex}from'./props.js';
 import{addDent,moved,beginDents,putDents,endDents,crushFor}from'./damage.js';import{TYPES,LIST,RIDES,pickRide,makeCars,pull,bestGear}from'./cars.js';import{buildStations,buildAtms,wallet,hotdog,moneybag}from'./street.js';import{buildGarages,GDOOR}from'./garage.js';
@@ -13,13 +13,13 @@ const{clamp,lerp,hash,NODES,EDGES,along,lanePos,lanes,insAt,axisOf,light,project
 const $=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),cash=n=>'$'+Math.round(n).toLocaleString();
 
 /* ---------- picture ---------- */
-const R=new THREE.WebGLRenderer({canvas:$('v'),antialias:PHONE&&localStorage.getItem('ctp-q')!=='low',stencil:PHONE,powerPreference:'high-performance'});
-R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;
+const R=new THREE.WebGLRenderer({canvas:$('v'),antialias:LV<2,stencil:PHONE,powerPreference:'high-performance'});
+R.shadowMap.enabled=LV<3;R.shadowMap.type=THREE.PCFShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;
 const gpu=(()=>{const g=R.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):''})();
 const weak=!/NVIDIA|GeForce|RTX|GTX|Radeon RX|Arc\(TM\) [AB]/i.test(gpu);
 const QS={low:{pr:.8,aa:0,sh:1024,range:70,view:260,cars:55,peds:40,all:120,bloom:false,lights:0},medium:{pr:1,aa:2,sh:2048,range:100,view:330,cars:75,peds:60,all:165,bloom:true,lights:2},high:{pr:1.25,aa:4,sh:4096,range:150,view:400,cars:90,peds:75,all:200,bloom:true,lights:4}};
-if(PHONE){const p={pr:1.4,min:.85,aa:0,sh:1024,range:45,view:170,cars:24,peds:16,all:75,bloom:false,lights:0};QS.high={...QS.medium,cars:45,peds:35,pr:1.75};QS.medium={...p,pr:1.75,view:230,cars:36,peds:26,all:105,sh:1536,range:60};QS.auto=p;QS.low={...p,pr:.9,min:.6,view:120,cars:16,peds:10,all:55,sh:512,range:32}}
-let qName=localStorage.getItem('ctp-q')||'auto';const Qy=QS[qName]||(weak?QS.low:QS.high);
+if(PHONE){const p={pr:1.4,min:.85,aa:0,sh:1024,range:45,view:170,cars:24,peds:16,all:75,bloom:false,lights:0};QS.high={...QS.medium,cars:45,peds:35,pr:1.75};QS.medium={...p,pr:1.75,view:230,cars:36,peds:26,all:105,sh:1536,range:60};QS.auto=[p,{...p,pr:1.25,min:.75,view:140,cars:20,peds:12,all:65},{...p,pr:1,min:.6,view:110,cars:14,peds:8,all:45,sh:512,range:32},{...p,pr:.75,min:.5,view:80,cars:9,peds:5,all:28,sh:256,range:20}][LV];QS.low={...p,pr:.9,min:.6,view:120,cars:16,peds:10,all:55,sh:512,range:32}}
+let qName=localStorage.getItem('ctp-q')||'auto';const Qy=QS[qName]||QS.auto;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.25,5200);scene.fog=new THREE.FogExp2('#aebfcc',.00055);
 const comp=new EffectComposer(R,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:Qy.aa,stencilBuffer:true,resolveDepthBuffer:false,resolveStencilBuffer:false}));comp.addPass(new RenderPass(scene,cam));
 const bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.3,.55,1);bloom.enabled=Qy.bloom;comp.addPass(bloom);comp.addPass(new OutputPass());
@@ -55,7 +55,7 @@ const P={x:0,z:0,y:0,vy:0,h:Math.PI,sp:0,hp:100,car:null,face:0,phase:0,inv:0};
 const look={y:Math.PI,p:.16,idle:9,dist:6};
 const focus=()=>P.car||P;
 let V=[],PED=[],taken=new Set();
-stage('city');const world=W.buildWorld(scene),nScreens=W.screens(scene);
+stage('city');await tick();const world=W.buildWorld(scene),nScreens=W.screens(scene);
 
 /* ---------- things drawn many times ---------- */
 const D=new THREE.Object3D(),mat4=new THREE.Matrix4();
@@ -94,10 +94,10 @@ const pts=Array(Qy.lights).fill(0).map(()=>{const l=new THREE.PointLight('#ffb87
 const beam=new THREE.SpotLight('#fff1d6',0,75,.5,.7,1.3);scene.add(beam,beam.target);
 
 const CAP=230;const im=(g,m,n=CAP,cast=false)=>{const i=new THREE.InstancedMesh(g,m,n);i.frustumCulled=false;i.castShadow=cast;i.receiveShadow=true;i.count=0;scene.add(i);return i};
-stage('cars');const CARS=await makeCars(scene,{weak,low:weak&&!Qy.bloom,half:PHONE});
+stage('cars');await tick();const CARS=await makeCars(scene,{weak,low:weak&&!Qy.bloom,half:PHONE});
 const headGlow=im(new THREE.PlaneGeometry(7,15).rotateX(-Math.PI/2).translate(0,.06,9),addM({color:'#ffe9c4',opacity:0})),tailGlow=im(new THREE.PlaneGeometry(4,4).rotateX(-Math.PI/2).translate(0,.06,-3.4),addM({color:'#ff2a18',opacity:0}));
 const blobM=im(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,.03,0),new THREE.MeshBasicMaterial({map:glowTex,color:'#000',transparent:true,opacity:.75,depthWrite:false}),CAP+140);
-stage('people');const folk=makePeople(scene,weak,W.groundY,R);
+stage('people');await tick();const folk=makePeople(scene,weak,W.groundY,R);
 
 /* ---------- particles ---------- */
 const PN=700,pp=new Float32Array(PN*3),pc=new Float32Array(PN*4),ps=new Float32Array(PN),PA=Array.from({length:PN},()=>({l:0}));let pi_=0;
@@ -547,11 +547,11 @@ const story=makeStory({G,P,V:()=>V,PED:()=>PED,TYPES,PEOPLE,curb,STORES,GAR,scen
  warp(x,z){stopAct();if(P.car){P.car.mode='hit';P.car.hitT=0;P.car=null}P.rag=null;P.seat=P.ride=P.tilt=P.lean=P.y=P.sp=0;P.reachL=P.reachR=null;P.lq=null;place(x,z);P.x=x;P.z=z;camera.k=0;for(const p of PED)if(!p.keep)p.gone=1;G.pop0=3;const n=performance.now();while(stream(30)&&performance.now()-n<700);},
  tell(k){say(`${GUNS[k].n}: F aims, arrows point it, Space shoots.`,5)},setWay(s){if(!way&&!fare&&!order&&!story.busy()){way={x:s.x,z:s.z};pathT=0}}});
 const phoneUI=PHONE&&touchControls({P,G,look,aimScale:()=>P.scope?EYE/.577/P.zoom*1.3:P.aim?.6:1,act:()=>act,pick(x,y){mp={x,y,t:0};let b=null,d=24;for(const o of bm[1]){const q=Math.hypot(o.p[0]-x,o.p[1]-y);if(q<d){d=q;b=o}}if(b){mp.x=b.p[0];mp.y=b.p[1]}pickSpot();if(b&&!fare)say('Route set: '+KEY.find(k=>k[0]===b.kind)[1].split(':')[0],2)},buyRow:i=>{if(!G.paused)buy(i)},armed:()=>Object.keys(P.guns).length>0,next:()=>story.next(),foes:()=>story.alive().length,near:()=>nearNow,work:()=>work&&!(work.cool>0)});
-function start(){stage('streets');let s=null;try{s=JSON.parse(localStorage.getItem(SAVE))}catch(e){}if(s){G.cash=s.k?s.cash:Math.max(1000,s.cash);G.hour=s.hour;G.fares=s.fares||0;P.guns=s.guns||{};G.owned=(s.own||[]).filter(o=>TYPES[o.k]);G.homes=s.homes||[];G.jobs=s.jobs||0;story.S.i=Math.min(s.story||0,story.total);story.S.end=s.ending||null;G.fits=(s.fits||[0]).filter(i=>FIT[i]);wear(s.fit||0);place(s.x,s.z);$('new').style.display=''}else place(...LL(40.7573,-73.9858));for(const c of world.chunks)lean(c.far);G.pop0=6;size();daylight();for(let i=0;i<6;i++){G.popT=0;populate(.2)}if(!s){const e=nearestEdge(P.x,P.z).e;const n=nearestEdge(P.x,P.z),r=along(e,1,clamp(n.s+9,e.ins[0]+3,e.len-e.ins[1]-3),project(e,P.x,P.z)[0]>0?(e.w/2-1.2):0);V=V.filter(v=>Math.hypot(v.x-r[0],v.z-r[1])>7);const v=mk('taxi',r[0],r[1],Math.atan2(r[2],r[3]),'hit');v.mine=1;v.wasAI=false;v.hitT=0;const q=story.MISSIONS[0].at();way={x:q.x,z:q.z}}camera(.02);daylight();bakeEnv();signals();while(stream(50));
+async function start(){stage('streets');await tick();let s=null;try{s=JSON.parse(localStorage.getItem(SAVE))}catch(e){}if(s){G.cash=s.k?s.cash:Math.max(1000,s.cash);G.hour=s.hour;G.fares=s.fares||0;P.guns=s.guns||{};G.owned=(s.own||[]).filter(o=>TYPES[o.k]);G.homes=s.homes||[];G.jobs=s.jobs||0;story.S.i=Math.min(s.story||0,story.total);story.S.end=s.ending||null;G.fits=(s.fits||[0]).filter(i=>FIT[i]);wear(s.fit||0);place(s.x,s.z);$('new').style.display=''}else place(...LL(40.7573,-73.9858));for(const c of world.chunks)lean(c.far);G.pop0=6;size();daylight();for(let i=0;i<6;i++){G.popT=0;populate(.2)}if(!s){const e=nearestEdge(P.x,P.z).e;const n=nearestEdge(P.x,P.z),r=along(e,1,clamp(n.s+9,e.ins[0]+3,e.len-e.ins[1]-3),project(e,P.x,P.z)[0]>0?(e.w/2-1.2):0);V=V.filter(v=>Math.hypot(v.x-r[0],v.z-r[1])>7);const v=mk('taxi',r[0],r[1],Math.atan2(r[2],r[3]),'hit');v.mine=1;v.wasAI=false;v.hitT=0;const q=story.MISSIONS[0].at();way={x:q.x,z:q.z}}camera(.02);daylight();stage('sky');await tick();bakeEnv();signals();stage('nearby blocks');while(stream(30))await tick();
  // draw everything once, by night and by day, so nothing has to be prepared in the middle of a chase
- stage('first picture');const big=new Set();scene.traverse(o=>{const g=o.geometry;if(o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&g&&!g.isInstancedBufferGeometry&&!big.has(g)&&g.attributes.position?.count>600&&Object.values(g.attributes).every(a=>a.usage===THREE.StaticDrawUsage))big.add(g)});for(const g of big){pack(g);forget(g)}const hr=G.hour;for(const h of[hr]){G.hour=h;daylight();draw();const seen=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.count===0){o.count=1;seen.push(o)}});folk.warm();CARS.warm(M.cabin);for(const s of[...GAR,...STORES])s.g.visible=s.det.visible=true;dog.visible=bag.visible=slice.visible=true;for(const d of DROPS)d.m.visible=true;for(const a of[...W.ATMS,...W.STATIONS])a.g.visible=true;for(const k in held)held[k].visible=true;poolM.visible=true;goal.visible=true;story.warm();const FC=PHONE?world.chunks.map(c=>c.far).filter(f=>f&&f.isMesh&&f.frustumCulled):[];for(const f of FC)f.frustumCulled=false;render();for(const f of FC)f.frustumCulled=true;seen.forEach(o=>o.count=0);for(const k in held)held[k].visible=false;dog.visible=bag.visible=slice.visible=false;for(const d of DROPS)d.m.visible=false}story.cool();CARS.begin();CARS.end();
- stage('playing');pause(true);$('load').remove();window.ctReady?.();requestAnimationFrame(frame)}
-R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();save();G.nosave=1;try{localStorage.setItem('ctp-q','low')}catch(x){}window.ctFail?.('graphics')});
+ stage('first picture');await tick();const big=new Set();scene.traverse(o=>{const g=o.geometry;if(o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&g&&!g.isInstancedBufferGeometry&&!big.has(g)&&g.attributes.position?.count>600&&Object.values(g.attributes).every(a=>a.usage===THREE.StaticDrawUsage))big.add(g)});for(const g of big){pack(g);forget(g)}const hr=G.hour;daylight();draw();render();await tick();for(const h of[]){G.hour=h;daylight();draw();const seen=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.count===0){o.count=1;seen.push(o)}});folk.warm();CARS.warm(M.cabin);for(const s of[...GAR,...STORES])s.g.visible=s.det.visible=true;dog.visible=bag.visible=slice.visible=true;for(const d of DROPS)d.m.visible=true;for(const a of[...W.ATMS,...W.STATIONS])a.g.visible=true;for(const k in held)held[k].visible=true;poolM.visible=true;goal.visible=true;story.warm();const FC=PHONE?world.chunks.map(c=>c.far).filter(f=>f&&f.isMesh&&f.frustumCulled):[];for(const f of FC)f.frustumCulled=false;render();for(const f of FC)f.frustumCulled=true;seen.forEach(o=>o.count=0);for(const k in held)held[k].visible=false;dog.visible=bag.visible=slice.visible=false;for(const d of DROPS)d.m.visible=false}story.cool();CARS.begin();CARS.end();
+ stage('playing');pause(true);$('load').remove();requestAnimationFrame(frame)}
+R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();save();G.nosave=1;window.ctFail?.('graphics')});
 $('q').value=qName;$('q').onchange=e=>{localStorage.setItem('ctp-q',e.target.value);save();G.nosave=1;location.reload()};
 Object.assign(window,{__g:{story,hurt,save,drive,panel,rob:()=>rob,order:()=>order,newOrder,tune,wear,FIT,DROPS,setJobs:n=>G.jobs=n,get CARTS(){return CARTS},cart:()=>cart,sta:()=>sta,garPage:n=>gpage=n,impact,crash,crushFor,DEB,Qy,world,stream,scene,renderFrame:()=>render(),G,P,V:()=>V,PED:()=>PED,look,keys,enter,leave,newFare,fare:()=>fare,step,place,mk,crime,folk,act:()=>act,mkPed,knock,PEOPLE,STORES,GAR,gar:()=>gar,garGoods,TYPES,CARS,takeOut,mouse,blast,ROCKETS,buy,store:()=>store,trace,LL,R,W,nScreens,cam,setPR:p=>{PR=p;size()}}});
 folk.ready.then(start);
