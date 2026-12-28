@@ -4,7 +4,7 @@ Lighter build served at /crosstown/phone/. The main game (index.html and source/
 Build, from this folder: `npm install`, `pip install pillow`, then
 `DATA=../../source/data python build_phone.py ..`
 
-What differs from ../../source/src (based on commit f6124b7):
+What differs from ../../source/src (based on commit 5992ce6):
 - src/lean.js (new): compact shapes, shared corners, frees our copy after upload
 - cars, people and pictures are separate files instead of being packed into the page
 - pictures shrunk at build time; the ground surface is made once and shared
