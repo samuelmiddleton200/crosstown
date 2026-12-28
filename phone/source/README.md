@@ -14,5 +14,6 @@ What differs from ../../source/src (based on commit 5992ce6):
 - you start with a pistol and 72 rounds
 - sharpness recovers after a slow moment instead of staying low
 - full building detail only close by, simple buildings out to about 0.4 miles, then haze; roads are split into squares
-- block loading is spread over many frames; shaders are prepared before play starts
+- block loading is spread over many frames; loading draws all four directions once first
 - police never spawn in sight or close ahead of a moving player
+- the menu shows where the last run ended (step, level, minutes), to track down crashes
