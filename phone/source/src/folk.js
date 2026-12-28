@@ -36,7 +36,7 @@ export function makePeople(scene,weak,groundY=()=>0,R){
   const empty=new THREE.DataArrayTexture(new Uint8Array(4),1,1,1);empty.needsUpdate=true;
   const set=hero=>({bk:{value:bakeT},lv:{value:liveT},tB:{value:empty},tH:{value:empty},tN:{value:empty},uIn:indoor}),U=[set(0),set(1)];
   const crowd=AV.map((_,i)=>i).slice(1);
-  const ready=(async()=>{const S=LV>1?128:256;U[0].tB.value=await load(crowd.flatMap(i=>[PICS[i+'b'],PICS[i+'h']]),S,true);U[0].tH.value=await load(crowd.map(i=>PICS[i+'o']),LV>1?128:256,true);U[1].tB.value=await load([PICS['0b'],PICS['0h']],LV>1?512:1024,true);U[1].tH.value=await load([PICS['0o']],1024,true);U[1].tN.value=await load([PICS['0bn'],PICS['0hn']],1024,false)})();
+  const ready=(async()=>{const S=LV>2?128:LV>1?256:384;U[0].tB.value=await load(crowd.flatMap(i=>[PICS[i+'b'],PICS[i+'h']]),S,true);U[0].tH.value=await load(crowd.map(i=>PICS[i+'o']),LV>2?128:256,true);U[1].tB.value=await load([PICS['0b'],PICS['0h']],LV>2?512:1024,true);U[1].tH.value=await load([PICS['0o']],1024,true);U[1].tN.value=await load([PICS['0bn'],PICS['0hn']],1024,false)})();
   const HEAD=`attribute vec4 aS,aW,iP,iA,iB,iC;attribute float aL;uniform sampler2D bk,lv;varying vec3 vT;varying vec3 vC;varying float vLay;
 mat4 one4(sampler2D t,int b,int r){vec4 a=texelFetch(t,ivec2(b*3,r),0),c=texelFetch(t,ivec2(b*3+1,r),0),d=texelFetch(t,ivec2(b*3+2,r),0);return mat4(a.x,c.x,d.x,0.,a.y,c.y,d.y,0.,a.z,c.z,d.z,0.,a.w,c.w,d.w,1.);}
 mat4 bone(int b){mat4 m=mat4(1.);if(iB.w>.5){m=one4(lv,b,int(iA.x+.5));return m;}m=one4(bk,b,int(iA.x+.5));if(iA.z>.01)m=m*(1.-iA.z)+one4(bk,b,int(iA.y+.5))*iA.z;if(iA.w>.01){mat4 n=one4(bk,b,int(iB.x+.5));if(iB.z>.01)n=n*(1.-iB.z)+one4(bk,b,int(iB.y+.5))*iB.z;m=m*(1.-iA.w)+n*iA.w;}return m;}
