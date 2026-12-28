@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import MAP from '../data/map.json';
-import{groundMat,wornPaint,curbFace}from'./ground.js';import{PBag as Bag,pack,forget,once}from'./lean.js';
+import{groundMat,wornPaint,curbFace}from'./ground.js';import{PBag as Bag,tiles,pack,forget,once}from'./lean.js';
 export const hash=(a,b=0)=>{const s=Math.sin(a*127.1+b*311.7+17.3)*43758.5453;return s-Math.floor(s)};
 export const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export const lerp=(a,b,t)=>a+(b-a)*t;
@@ -241,10 +241,10 @@ export function buildWorld(scene){
   for(const b of BLD)chunkAt(b.p[0],b.p[1]).b.push(b);
   for(const c of chunks.values()){const bag=new Bag();for(const b of c.b){const{seed,col,st}=styled(b);wallsAndRoof(bag,b.p,b.lo,b.h,st,col,seed,b.roof,b.rh,!!opensOf(b),null,opensOf(b))}c.far=new THREE.Mesh(bag.geo(),farMat);scene.add(c.far)}
   // full detail is built a few buildings at a time so driving never stutters; returns true when finished
-  function buildNear(c,ms){const J=c.job||(c.job={bag:new Bag(),i:0,towers:[],acs:[],esc:[]}),t=performance.now();
+  function buildNear(c,ms){const J=c.job||(c.job={bag:new Bag(24000),i:0,towers:[],acs:[],esc:[]}),t=performance.now();
     while(J.i<c.b.length){const b=c.b[J.i++],{seed,col,st}=styled(b),p=b.p,r=wallsAndRoof(J.bag,p,b.lo,b.h,st,col,seed,b.roof,b.rh,b.lo<1,{esc:J.esc},opensOf(b));
       if(!b.roof&&r.ar>90&&r.ar<1600&&b.h>16&&b.h<120&&inFlat(r.cx,r.cz,p)){if(st!==1&&seed>.55)J.towers.push([r.cx+2,b.h,r.cz,.8+seed*.4]);else J.acs.push([r.cx,b.h,r.cz,seed])}
-      if(performance.now()-t>ms&&J.i<c.b.length)return false}
+      if(performance.now()-t>ms)return false}
     const m=new THREE.Mesh(J.bag.geo(),cityMat);m.castShadow=m.receiveShadow=true;c.near={mesh:m,towers:J.towers,acs:J.acs,esc:J.esc};c.job=null;return true}
   // the rest of the city, seen from a distance
   for(let x=-3400;x<3500;x+=62)for(let z=-3200;z<3000;z+=80){const cx=x+(((x/250)|0)%2)*6,side=x<-2560&&x>-2960?1:x>2700&&x<3060?1:z<-2420&&z>-2780?2:z>2230&&z<2590?2:0;if(!side||((x%248)+248)%248>190)continue;const s=hash(x,z);if(s<.08)continue;
@@ -309,7 +309,7 @@ export function buildWorld(scene){
   for(const l of LAMPS)addPost(Object.assign(l,{r:.14}));for(const l of HYD)addPost(Object.assign(l,{r:.2}));
   for(const t of trees)chunkAt(t[0],t[1]).trees.push(t);for(const l of LAMPS)chunkAt(l.x,l.z).lamps.push(l);for(const l of HYD)chunkAt(l.x,l.z).hyds.push(l);for(const q of SIGNALS)chunkAt(q.x,q.z).sigs.push(q);
   for(const c of chunks.values())if(!c.far){c.far=new THREE.Object3D()}
-  return{chunks:[...chunks.values()],buildNear,CH}}
+  tiles(scene);return{chunks:[...chunks.values()],buildNear,CH}}
 
 /* Times Square screens */
 export function screens(scene){const pos=[],uv=[],sd=[],nr=[];let n=0;

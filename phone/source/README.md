@@ -13,3 +13,6 @@ What differs from ../../source/src (based on commit 5992ce6):
 - its own save (crosstown-phone-1), so the main game's save is left alone
 - you start with a pistol and 72 rounds
 - sharpness recovers after a slow moment instead of staying low
+- full building detail only close by, simple buildings out to about 0.4 miles, then haze; roads are split into squares
+- block loading is spread over many frames; shaders are prepared before play starts
+- police never spawn in sight or close ahead of a moving player

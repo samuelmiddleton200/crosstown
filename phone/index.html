@@ -49,7 +49,7 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;margin-top:28
 <script>(()=>{const $=i=>document.getElementById(i),set=(s,l)=>history.replaceState(null,'','#'+encodeURIComponent(s.replace(/ /g,'-'))+'.'+l);
 // the step being loaded is kept in the address, because that survives a crash. After any reload, nothing loads until you tap.
 const m=/^#(.+)\.([1234])$/.exec(location.hash),old=m&&decodeURIComponent(m[1]).replace(/-/g,' ');let lv=m?+m[2]:1,now='download';
-const run=l=>{lv=window.ctL=l;$('oops').style.display='none';$('load').style.display='';ctStage('download');const s=document.createElement('script');s.type='module';s.src='game.js?v=1798497436';s.onerror=()=>ctFail('download');document.body.append(s)};
+const run=l=>{lv=window.ctL=l;$('oops').style.display='none';$('load').style.display='';ctStage('download');const s=document.createElement('script');s.type='module';s.src='game.js?v=1798498473';s.onerror=()=>ctFail('download');document.body.append(s)};
 window.ctStage=s=>{now=s;set(s,lv);if($('load'))$('load').textContent='Loading '+s+'…'};
 const ask=(t,msg)=>{$('oops').style.display='grid';if($('load'))$('load').style.display='none';$('oopst').textContent=t;$('oopsm').textContent=msg;const n=Math.min(4,lv+1);$('b1').textContent=n===lv?'Try again':'Try lighter version';$('b2').textContent='Same as before';$('b2').style.display=n===lv?'none':'';};
 let live=0;const pick=l=>{if(live){set('restart',l);location.reload();return}live=1;run(l)};$('b1').onclick=()=>pick(Math.min(4,lv+1));$('b2').onclick=()=>pick(lv);

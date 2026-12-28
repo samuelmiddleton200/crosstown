@@ -16,7 +16,7 @@ export function pack(g){const A=g.attributes,n0=A.position.count,ks=Object.keys(
 export function forget(g){if(g.lean||!g.attributes.position?.array?.length)return;g.lean=1;if(!g.boundingSphere)g.computeBoundingSphere();const f=function(){this.array=new this.array.constructor(0)};for(const k in g.attributes)g.attributes[k].onUpload?.(f);g.index?.onUpload(f)}
 export const once=t=>{t.onUpdate=()=>{const c=t.image;if(c&&c.getContext){c.width=c.height=1}t.onUpdate=null};return t};
 // buildings are written straight into compact arrays, never as big lists of numbers
-export class PBag{constructor(){this.n=0;this.ni=0;this.cap=0;this.grow(1024);this.I=new Uint32Array(1536);this.q=null;this.last=null}
+export class PBag{constructor(c=1024){this.n=0;this.ni=0;this.cap=0;this.grow(c);this.I=new Uint32Array(c*2);this.q=null;this.last=null}
   grow(c){const o=this,mk=(T,z,a)=>{const d=new T(c*z);if(a)d.set(a.subarray(0,o.n*z));return d};this.P=mk(Float32Array,3,this.P);this.N=mk(Int8Array,4,this.N);this.C=mk(Uint16Array,4,this.C);this.W=mk(Float32Array,3,this.W);this.S=mk(Float32Array,2,this.S);this.cap=c}
   v(x,y,z,nx,ny,nz,col,a,b,c,d,st,seed){if(this.ni===this.I.length){const t=new Uint32Array(Math.ceil(this.ni*1.5));t.set(this.I);this.I=t}
     x=Math.fround(x);y=Math.fround(y);z=Math.fround(z);a=Math.fround(a);b=Math.fround(b);const X=i8(nx),Y=i8(ny),Z=i8(nz),fs=Math.fround(seed),r=u16(col.r),g=u16(col.g),bl=u16(col.b),{P,N,C,W,S}=this;
@@ -28,3 +28,8 @@ export const bytes=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('mi
 export const LV=window.ctL||1;
 export const tick=()=>new Promise(r=>setTimeout(r,40));
 export const stage=s=>window.ctStage?.(s);
+// roads and sidewalks cover the whole city: cut them into squares so only the ones in view are drawn
+export function tiles(scene,size=420){const V=new THREE.Vector3();for(const m of scene.children.slice()){if(!m.isMesh||m.isInstancedMesh||m.isBatchedMesh||m.frustumCulled||m.renderOrder>-10||m.renderOrder<-60)continue;const g=pack(m.geometry),I=g.index&&g.index.array,p=g.attributes.position.array;if(!I||I.length<900)continue;
+  const B=new Map();for(let i=0;i<I.length;i+=3){let x=0,z=0;for(let k=0;k<3;k++){x+=p[I[i+k]*3];z+=p[I[i+k]*3+2]}const key=Math.floor(x/3/size)*4001+Math.floor(z/3/size);let b=B.get(key);if(!b)B.set(key,b=[]);b.push(I[i],I[i+1],I[i+2])}
+  for(const b of B.values()){const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(new I.constructor(b),1));q.packed=1;const box=new THREE.Box3();for(const i of b)box.expandByPoint(V.set(p[i*3],p[i*3+1],p[i*3+2]));q.boundingBox=box;q.boundingSphere=box.getBoundingSphere(new THREE.Sphere());const t=new THREE.Mesh(q,m.material);t.receiveShadow=m.receiveShadow;t.renderOrder=m.renderOrder;t.matrixAutoUpdate=false;scene.add(t)}
+  scene.remove(m)}}
