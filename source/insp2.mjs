@@ -1,0 +1,7 @@
+import fs from'fs';import*as THREE from'three';import{FBXLoader}from'three/examples/jsm/loaders/FBXLoader.js';
+globalThis.window=globalThis;globalThis.document={createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(v){}})};
+const ld=f=>{const b=fs.readFileSync(f),o=new FBXLoader().parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'');o.updateMatrixWorld(true);return o},q=v=>v.toArray().map(x=>x.toFixed(2)).join();
+const a=ld('../rbx/dl/Male_Adult_01.fbx'),w=ld('../rbx/dl/m_idle_breathe_01.max.fbx');const mix=new THREE.AnimationMixer(w);mix.clipAction(w.animations[0]).play();mix.setTime(0);w.updateMatrixWorld(true);
+let sm;a.traverse(m=>{if(m.isSkinnedMesh)sm=m});const Q=new THREE.Quaternion(),Q2=new THREE.Quaternion();console.log('root',a.rotation.toArray(),'bindM',sm.bindMatrix.elements.map(v=>+v.toFixed(2)).join());
+for(const b of sm.skeleton.bones){if(/Finger|lip|Eye|Cheek|brow|Mouth|Can/i.test(b.name))continue;const o=w.getObjectByName(b.name);if(!o){console.log('MISSING',b.name);continue}const i=sm.skeleton.bones.indexOf(b),inv=sm.skeleton.boneInverses[i].clone().multiply(b.matrixWorld),err=Math.max(...inv.elements.map((v,k)=>Math.abs(v-(k%5?0:1))));console.log(b.name.padEnd(18),'par',b.parent.name,'|',o.parent.name,' W',q(b.getWorldQuaternion(Q)),' A',q(o.getWorldQuaternion(Q2)),'bindErr',err.toFixed(3),'dur',w.animations[0].duration.toFixed(1))}
+const uv=sm.geometry.attributes.uv.array;let mn=9,mx=-9;for(const v of uv){mn=Math.min(mn,v);mx=Math.max(mx,v)}console.log('uv',mn,mx);

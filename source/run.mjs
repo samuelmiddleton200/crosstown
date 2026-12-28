@@ -1,0 +1,1 @@
+export default async({ev,shot,wait})=>{await ev(`document.getElementById('go').click()`);await wait(300);await ev(`__g.keys.KeyW=1;__g.keys.ShiftLeft=1`);await wait(620);await shot('z1.jpg');await wait(160);await shot('z2.jpg');await ev(`__g.keys.KeyW=0;__g.look.y+=2.6;__g.look.dist=4.6`);await wait(700);await shot('z3.jpg');console.log('err',await ev('__g.G.err||0'))}

@@ -1,0 +1,5 @@
+export default async({ev,wait,send})=>{await send('Emulation.setDeviceMetricsOverride',{width:1536,height:900,deviceScaleFactor:1.25,mobile:false});await ev(`document.getElementById('go').click()`);await wait(2500);
+await ev(`window.med=async()=>{const a=[];let l=await new Promise(requestAnimationFrame);for(let i=0;i<90;i++){const n=await new Promise(requestAnimationFrame);a.push(n-l);l=n}return (a.reduce((s,x)=>s+x)/90).toFixed(1)+'ms'};window.L=[];__g.scene.traverse(m=>{if(m.isMesh)L.push(m)});window.N=L.filter(m=>m.renderOrder!==0);0`);
+console.log('PR',await ev('__g.R.getPixelRatio()'),'all',await ev('med()'));
+const n=await ev('N.length');for(let i=0;i<n;i++){const d=await ev(`N[${i}].visible=false,N[${i}].renderOrder+' '+N[${i}].name+' tris '+Math.round((N[${i}].geometry.attributes.position?.count||0)/3)+' st '+N[${i}].material.stencilWrite`);console.log('no',d,await ev('med()'));await ev(`N[${i}].visible=true;0`)}
+await ev('N.forEach(m=>m.visible=false)');console.log('no ground at all',await ev('med()'));await ev('L.forEach(m=>m.visible=false)');console.log('empty scene',await ev('med()'))}

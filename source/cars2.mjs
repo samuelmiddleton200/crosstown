@@ -1,0 +1,5 @@
+export default async({ev,shot,wait})=>{await ev(`document.getElementById('go')?.click();0`);await wait(1500);
+// line cars up on a wide avenue and photograph them
+const sets=[['civic98','crownvic','altima','sentra','civic','accord'],['k5','model3','equinox','tucson','bronco','cherokee'],['suburban','escalade','rrsport','gclass','f150','sprinter'],['bmw3','eclass','sclass','bentley','cullinan','mustang'],['charger','m4','corvette','gtr','p911','r8'],['mclaren','huracan','ferrari','classic','taxi','police'],['r3','ducati','harley','cb750','vespa','bus']];
+const pick=(process.env.SETS||'0,1,2,3,4,5,6').split(',').map(Number);
+for(const i of pick){await ev(`(()=>{const g=__g,V=g.V();g.G.photo=null;V.length=0;const P=g.P,x0=P.x,z0=P.z;window.O=window.O||[x0,z0];const[a,b]=O;const h=g.LL?Math.PI*.0:0;${JSON.stringify(sets[i])}.forEach((k,j)=>{const v=g.mk(k,a+(j%3-1)*3.6,b+(j>2?8:0),.45,'parked');V.push(v)});g.G.photo={p:[a+5.5,3.1,b+19],t:[a,.6,b+4],f:42}})()`);await wait(500);await shot('set'+i+'.png')}}

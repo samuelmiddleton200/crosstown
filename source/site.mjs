@@ -1,0 +1,1 @@
+export default async({ev})=>{console.log(await ev(`(()=>{const g=__g,s=g.LL(40.7573,-73.9858);return JSON.stringify([s,g.P.x,g.P.z])+'\\n'+g.W.findSites(...s).slice(0,14).map(o=>[o.b,o.i,o.q+'/'+o.k,'w',(o.w*2).toFixed(1),'at',o.x.toFixed(0),o.z.toFixed(0),'n',o.nx.toFixed(1),o.nz.toFixed(1),'dist',o.d.toFixed(0),'h',o.h,o.road].join(' ')).join('\\n')})()`))}

@@ -1,0 +1,4 @@
+export default async({ev})=>{await ev(`document.getElementById('go').click();__g.G.paused=true`);
+console.log(await ev(`(()=>{const g=__g,out=[];const v=g.V().find(v=>v.mine);g.P.x=v.x+1.8;g.P.z=v.z;g.enter();const go=t=>{const c=g.P.car;c.x=t.x;c.z=t.z;c.vx=c.vz=0};const run=n=>{for(let i=0;i<n;i++)g.step(1/60)};
+for(let k=0;k<5;k++){if(!g.fare())g.newFare();const a=g.fare().to;go(a);run(300);const f=g.fare();if(!f||!f.on){out.push('no pickup');continue}const n=f.name,L=Math.round(f.L),t=Math.round(f.t);run(600);go(f.to);const c0=g.G.cash;run(20);out.push(n+' '+L+'m '+t+'s paid $'+Math.round(g.G.cash-c0));run(240)}return out.join(' | ')+' fares '+g.G.fares+' stars '+g.G.stars})()`));
+console.log('saved',await ev(`(()=>{for(let i=0;i<700;i++)__g.step(1/60);return localStorage.getItem('crosstown-1')})()`));}

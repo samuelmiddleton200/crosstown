@@ -1,0 +1,3 @@
+export default async({ev,shot,wait})=>{await ev(`document.getElementById('go').click()`);await wait(400);
+await ev(`(()=>{const g=__g;g.G.hour=14;g.G.paused=true;document.querySelectorAll('.h,#mini,#hpb').forEach(e=>e.style.display='none');const q=g.W.nearestEdge(...g.LL(40.7535,-73.9790),5),r=g.W.along(q.e,1,q.s,0);window.r0=r;g.V().length=0;g.P.x=r[0]+r[2]*60;g.P.z=r[1]+r[3]*60;const hw=q.e.w/2;window.hw=hw;g.G.photo={p:[r[0],1.7,r[1]],t:[r[0]+r[2]*9,.2,r[1]+r[3]*9],f:60}})()`);await wait(1100);await shot('s1.jpg');
+await ev(`(()=>{const r=r0,o=hw+1.2,x=-r[3],z=r[2];__g.G.photo={p:[r[0]+x*o,1.7,r[1]+z*o],t:[r[0]+x*o+r[2]*6,.1,r[1]+z*o+r[3]*6],f:60}})()`);await wait(600);await shot('s2.jpg');console.log('err',await ev('__g.G.err||0'))}

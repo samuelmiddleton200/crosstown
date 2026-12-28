@@ -1,0 +1,10 @@
+export default async({ev,shot,wait})=>{await ev(`document.getElementById('go').click()`);await wait(400);await ev(`(()=>{const g=__g,s=g.STORES[1],q=s.at(0,5);g.G.nosave=1;g.G.hour=12;g.P.guns={pistol:36,shotgun:16,rifle:90};g.P.x=q[0];g.P.z=q[1];g.P.h=g.look.y=s.face;g.look.p=.1;
+window.cam=(a,d,y=1.45)=>{const P=g.P,h=P.h+a;g.G.photo={p:[P.x+Math.sin(h)*d,y,P.z+Math.cos(h)*d],t:[P.x,1.2,P.z],f:45}}})()`);
+let k=0;for(const n of['pistol','shotgun','rifle']){await ev(`__g.P.gun='${n}';__g.mouse.r=1;cam(-.9,2.4)`);await wait(700);await shot('q'+(k++)+'.jpg')}
+await ev(`__g.mouse.r=0`);await wait(1300);await shot('q3.jpg');
+await ev(`(()=>{const g=__g,s=g.STORES[0],q=s.at(0,-4.6);g.P.x=q[0];g.P.z=q[1];g.P.h=s.face+Math.PI;g.look.y=g.P.h;g.G.cash=50})()`);await wait(300);await ev(`__g.buy(1);cam(-2.2,2)`);await wait(1200);await ev(`cam(-1.9,1.9)`);await shot('q4.jpg');await wait(1800);
+// shoot a person and a car 7 m ahead, by what a bullet really meets
+await ev(`(()=>{const g=__g,s=g.STORES[1],q=s.at(0,5);g.G.photo=null;g.P.x=q[0];g.P.z=q[1];g.look.y=s.face;g.look.p=.1;g.P.gun='pistol';g.mouse.r=1})()`);await wait(900);
+await ev(`(()=>{const g=__g,d=new g.cam.position.constructor();g.cam.getWorldDirection(d);const o=g.cam.position,f=8/Math.hypot(d.x,d.z);window.tp=g.mkPed(o.x+d.x*f,o.z+d.z*f,{wait:1});g.PED().push(tp);window.y8=o.y+d.y*f})()`);await wait(150);
+for(let i=0;i<4;i++){await ev(`__g.mouse.l=2`);await wait(300)}await ev(`__g.mouse.l=0`);await wait(500);await shot('q5.jpg');console.log('aim height at 8 m',await ev('y8'),'person life',await ev('tp.life'),'down',await ev('!!tp.down'),'stars',await ev('__g.G.stars'));
+await ev(`__g.G.photo=null;__g.G.stars=3;__g.G.heat&&(__g.G.heat=99)`);const h0=await ev('__g.P.hp');await ev(`window.cs=setInterval(()=>{const g=__g;if(!g.PED().some(p=>p.cop&&Math.hypot(p.x-g.P.x,p.z-g.P.z)<20)){const p=g.mkPed(g.P.x+9,g.P.z+4,{cop:1,av:1});g.PED().push(p)}g.G.stars=Math.max(3,g.G.stars);g.mouse.l=2},700)`);await wait(9000);console.log('hp vs armed police',h0,'->',await ev('__g.P.hp'),'over',await ev('!!__g.G.over'),'err',await ev('__g.G.err||0'))}

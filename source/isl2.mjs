@@ -1,0 +1,3 @@
+export default async({ev,shot,wait})=>{await ev(`document.getElementById('go')?.click();0`);await wait(1500);
+const at=async(n,x,z,p,t)=>{await ev(`(()=>{const g=__g;g.place(${x},${z});g.P.inv=999})()`);await wait(1800);await ev(`__g.G.photo={p:${JSON.stringify(p)},t:${JSON.stringify(t)},f:60};0`);await wait(500);await shot(n);await ev(`__g.G.photo=null`)};
+await at('i1.png',-1400,-600,[-1400,2.5,-600],[-1470,2,-500]);await at('i2.png',-1400,-600,[-1420,9,-560],[-1500,0,-480]);await at('i3.png',100,1340,[60,3,1330],[200,1,1420]);await at('i4.png',100,1340,[100,2,1455],[300,2,1440]);console.log(await ev(`__g.G.fps|0`))}

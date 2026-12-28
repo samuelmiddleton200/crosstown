@@ -1,0 +1,19 @@
+import * as THREE from 'three';import{GLTFLoader}from'three/examples/jsm/loaders/GLTFLoader.js';import{RoomEnvironment}from'three/examples/jsm/environments/RoomEnvironment.js';
+export const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(480,270);document.body.appendChild(R.domElement);
+const env=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment()).texture;
+// load, flatten to world space, drop floors, lay the length along z, stand on y=0. o={yaw,drop}
+export async function load(id,o={}){const g=await new GLTFLoader().loadAsync('/glb/'+id+'.glb');g.scene.updateMatrixWorld(true);let ms=[];g.scene.traverse(m=>{if(m.isMesh&&m.geometry.attributes.position){const G=m.geometry.clone();if(G.attributes.position.isInterleavedBufferAttribute)G.setAttribute('position',G.attributes.position.clone());const P=new Float32Array(G.attributes.position.count*3),v=new THREE.Vector3();for(let i=0;i<P.length/3;i++){v.fromBufferAttribute(G.attributes.position,i);if(m.isSkinnedMesh)m.applyBoneTransform(i,v);v.applyMatrix4(m.matrixWorld);v.toArray(P,i*3)}const H=new THREE.BufferGeometry();H.setAttribute('position',new THREE.BufferAttribute(P,3));for(const k of['uv','color'])if(G.attributes[k])H.setAttribute(k,G.attributes[k]);let ix=G.index?Array.from(G.index.array):Array.from({length:P.length/3},(_,i)=>i);if(m.matrixWorld.determinant()<0)for(let i=0;i<ix.length;i+=3)[ix[i],ix[i+1]]=[ix[i+1],ix[i]];H.setIndex(ix);
+  if(G.attributes.normal&&!m.isSkinnedMesh){const N=new Float32Array(P.length),nm=new THREE.Matrix3().getNormalMatrix(m.matrixWorld);for(let i=0;i<P.length/3;i++){v.fromBufferAttribute(G.attributes.normal,i).applyMatrix3(nm).normalize().toArray(N,i*3)}H.setAttribute('normal',new THREE.BufferAttribute(N,3))}else H.computeVertexNormals();
+  const mats=Array.isArray(m.material)?m.material:[m.material];H.computeBoundingBox();const path=[];let q=m;while(q){if(q.name)path.unshift(q.name);q=q.parent}ms.push({g:H,m:mats[0],n:path.slice(-3).join('/'),b:H.boundingBox})}});
+ const dr=o.drop?new RegExp(o.drop,'i'):null;if(dr)ms=ms.filter(m=>!dr.test(m.n+'|'+m.m.name));
+ // a floor is a thin, wide thing; ignore it and anything bigger than the rest of the car
+ const sz=m=>m.b.getSize(new THREE.Vector3());ms=ms.filter(m=>{const s=sz(m),t=m.g.index.count/3;return!(t<=12&&s.y<.02*Math.max(s.x,s.z))});
+ const all=()=>{const b=new THREE.Box3();ms.forEach(m=>b.union(m.b));return b};let B=all();
+ const mt=new THREE.Matrix4();let s=B.getSize(new THREE.Vector3());if(o.up){mt.premultiply(new THREE.Matrix4().makeRotationX(o.up));s=new THREE.Vector3(s.x,s.z,s.y)}let sx=s.x,szv=s.z;let yaw=(sx>szv?Math.PI/2:0)+(o.yaw||0);mt.premultiply(new THREE.Matrix4().makeRotationY(yaw));for(const m of ms){m.g.applyMatrix4(mt);m.g.computeBoundingBox();m.b=m.g.boundingBox}
+ B=all();s=B.getSize(new THREE.Vector3());const c=B.getCenter(new THREE.Vector3()),k=(o.L||4.7)/s.z,M=new THREE.Matrix4().makeScale(k,k,k).multiply(new THREE.Matrix4().makeTranslation(-c.x,-B.min.y,-c.z));for(const m of ms){m.g.applyMatrix4(M);m.g.computeBoundingBox();m.b=m.g.boundingBox}
+ B=all();return{ms,size:B.getSize(new THREE.Vector3()).toArray()}}
+export function scene(){const S=new THREE.Scene();S.background=new THREE.Color('#8b949b');S.environment=env;const l=new THREE.DirectionalLight('#fff',2.2);l.position.set(4,7,5);S.add(l);const f=new THREE.Mesh(new THREE.PlaneGeometry(30,30).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:'#6d7276'}));f.position.y=-.01;S.add(f);return S}
+export const cam=(p,t,f=30,a=16/9)=>{const c=new THREE.PerspectiveCamera(f,a,.05,100);c.position.set(...p);c.lookAt(...t);return c};
+export const views={f:cam([5.2,2.1,7],[0,.6,0]),b:cam([-5.2,2.3,-7],[0,.6,0]),s:cam([12,1,0],[0,.7,0],24),t:cam([0,14,.01],[0,0,0],24)};
+export const snap=(S,k)=>{R.render(S,views[k]);return R.domElement.toDataURL('image/jpeg',.85)};
+export{THREE};

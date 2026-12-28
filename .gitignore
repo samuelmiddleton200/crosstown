@@ -1,0 +1,6 @@
+Crosstown.html
+*.lnk
+node_modules/
+prof_*/
+__pycache__/
+*.jpg

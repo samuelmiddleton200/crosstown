@@ -1,0 +1,4 @@
+export default async({ev,shot,wait})=>{await ev(`document.getElementById('go')?.click();0`);await wait(1500);
+const at=async(n,x,z,p,t)=>{await ev(`(()=>{const g=__g;g.place(${x},${z});g.P.inv=999;g.stream&&0})()`);await wait(1600);if(p)await ev(`__g.G.photo={p:${JSON.stringify(p)},t:${JSON.stringify(t)},f:60};0`);await wait(500);await shot(n);await ev(`__g.G.photo=null`)};
+await at('i_west.png',-1400,-600,[-1380,3,-640],[-1460,1,-520]);await at('i_south.png',100,1340,[60,5,1300],[250,1,1420]);await at('i_air.png',200,1100,[300,420,1950],[100,0,300]);
+await ev(`document.dispatchEvent(new Event('x'));__g.place(-300,300);0`);await wait(800);await shot('i_mini.png');await ev(`dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM'}))`);await wait(500);await shot('i_map.png');console.log(await ev(`[__g.G.fps|0,__g.GAR.length,__g.GAR.map(s=>[s.x|0,s.z|0,s.road].join(',')).join(' | '),__g.STORES.length].join(' ; ')`))}
