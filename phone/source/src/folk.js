@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import PBIN from '../data/people.bin';import{bytes,stage,LV}from'./lean.js';const BIN=await bytes(PBIN);import INFO from '../data/people.json';import PICS from './pics.js';
+import PBIN from '../data/people.bin';import{bytes,stage,LV}from'./lean.js';// every picture starts downloading at once, while the city is being built
+const PRE={};for(const k in PICS){const im=new Image();im.src=PICS[k];PRE[PICS[k]]=im}const BIN=await bytes(PBIN);import INFO from '../data/people.json';import PICS from './pics.js';
 // Realistic people. Bodies and recorded movement: Microsoft Rocketbox (MIT license, see menu).
 // Everyday walking/running/standing is worked out once at load and played back by the graphics card.
 // The player, anyone being pulled about and anyone falling get a live pose every frame instead.
@@ -31,7 +32,7 @@ export function makePeople(scene,weak,groundY=()=>0,R){
   const BD=new Float32Array(rows*NB*12);AV.forEach((a,i)=>{for(const k in start[i])for(let f=0;f<CL[k].n;f++){sample(CL[k],f,QA,RA,a.k);fk(a,QA,RA);write(a,BD,start[i][k]+f)}});
   const tx=(d,h,one)=>{const t=one?new THREE.DataTexture(Uint16Array.from(d,THREE.DataUtils.toHalfFloat),NB*3,h,THREE.RGBAFormat,THREE.HalfFloatType):new THREE.DataTexture(d,NB*3,h,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;if(one)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t},bakeT=tx(BD,rows,1),LD=new Float32Array(LIVE*NB*12),liveT=tx(LD,LIVE);
   // --- pictures ---
-  const load=async(list,size,srgb)=>{const n=list.length,d=new Uint8Array(size*size*4*n),c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d',{willReadFrequently:true});for(let i=0;i<n;i++){if(!list[i])continue;const im=new Image();im.src=list[i];await im.decode();g.clearRect(0,0,size,size);g.drawImage(im,0,0,size,size);d.set(g.getImageData(0,0,size,size).data,i*size*size*4)}
+  const load=async(list,size,srgb)=>{const n=list.length,d=new Uint8Array(size*size*4*n),c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d',{willReadFrequently:true});for(let i=0;i<n;i++){if(!list[i])continue;const im=PRE[list[i]]||new Image();if(!im.src)im.src=list[i];await im.decode();delete PRE[list[i]];g.clearRect(0,0,size,size);g.drawImage(im,0,0,size,size);d.set(g.getImageData(0,0,size,size).data,i*size*size*4)}
     const t=new THREE.DataArrayTexture(d,size,size,n);t.format=THREE.RGBAFormat;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=weak?2:8;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};c.width=c.height=1;R.initTexture(t);return t};
   const empty=new THREE.DataArrayTexture(new Uint8Array(4),1,1,1);empty.needsUpdate=true;
   const set=hero=>({bk:{value:bakeT},lv:{value:liveT},tB:{value:empty},tH:{value:empty},tN:{value:empty},uIn:indoor}),U=[set(0),set(1)];

@@ -18,3 +18,4 @@ What differs from ../../source/src (based on commit 5992ce6):
 - police never spawn in sight or close ahead of a moving player
 - the menu shows where the last run ended (step, level, minutes), to track down crashes
 - each shape goes to the graphics chip as soon as it is built (push/settle in lean.js), so loading never holds the whole city twice. Keep the loading peak low: an iPhone 14 crashed on versions that peaked higher
+- shadows fade out at the edge of their range; sharpness changes rarely and never blanks a frame; character pictures download together
