@@ -34,5 +34,5 @@ export function touchControls({P,G,look,aimScale,act,tap,pick,buyRow,armed,near,
  return function update(){const c=!!P.car,a=!!P.aim&&!c,s=!!P.scope,busy=!!act(),free=!c&&!a&&!busy,n=free&&!!near(),w=free&&!n&&!!work(),taxi=c&&P.car.k==='taxi';
   document.body.classList.toggle('driving',c);show('zg',c);show('zb',c);show('exit',c&&!busy);show('drift',c);show('horn',c&&!taxi);show('taxi',taxi);
   show('enter',n);show('smash',w);const fight=foes()>0;B.enter.classList.toggle('alt',fight&&armed());show('gun',free&&(!n||fight)&&!w&&armed());show('jump',free);
-  show('shoot',a);show('away',a);show('swap',a&&!s&&P.guns&&Object.keys(P.guns).length>1);show('in',s);show('out',s);show('cam',!a);show('pause',true);
+  if(!PHONE)box.style.cursor=a?'crosshair':'';show('shoot',a);show('away',a);show('swap',a&&!s&&P.guns&&Object.keys(P.guns).length>1);show('in',s);show('out',s);show('cam',!a);show('pause',true);
   for(const[id,h]of held)if(h.b&&h.b.on===false)drop(id)}}
