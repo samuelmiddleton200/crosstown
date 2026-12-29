@@ -155,7 +155,8 @@ function drive(v,I,dt){if(v.stun>0)v.stun-=dt;const bent=v.cf||0,T=v.T,TV=T.v*(1
  if(th<0)vf+=(vf>.5?-T.br*Math.sqrt(1-lat*lat*.45):-5.5*(1-clamp(-vf/11,0,1)))*-th*dt;v.ws=(v.ws||0)+(ws-(v.ws||0))*Math.min(1,dt*(ws>(v.ws||0)?12:6));if(T.bike)v.ws=Math.min(v.ws,.25);const spinR=T.dr==='r'?v.ws:T.dr==='a'?v.ws*.45:0,spinF=T.dr==='f'?v.ws:T.dr==='a'?v.ws*.3:0;
  vf-=Math.sign(vf)*Math.min(sp,(.35+sp*.018+(th?0:1.1)+(I.hb?11:0)+(dead?3:0))*dt);
  const mx=.62/(1+sp*.062);v.steer+=(clamp(I.st,-1,1)*mx-v.steer)*Math.min(1,dt*(I.wh?40:Math.abs(I.st)>.05?6.5:10));
- let yaw=vf/(T.L*.58)*Math.tan(v.steer);const lim=T.g*(I.hb?2:1.25)/Math.max(sp,3);yaw=clamp(yaw,-lim,lim);if(I.hb&&sp>5)yaw*=1.45;yaw*=1+spinR*.26*Math.min(1,sp/9)-Math.min(.45,spinF*.45);if(bent>.25)yaw+=(v.id>.5?1:-1)*bent*.09*Math.min(1,sp/12);
+ // whatever you drive turns 1.5 times as sharply as the rest of the traffic (user's request)
+ const TS=mine?1.5:1;let yaw=vf/(T.L*.58)*Math.tan(v.steer)*TS;const lim=T.g*(I.hb?2:1.25)*TS/Math.max(sp,3);yaw=clamp(yaw,-lim,lim);if(I.hb&&sp>5)yaw*=1.45;yaw*=1+spinR*.26*Math.min(1,sp/9)-Math.min(.45,spinF*.45);if(bent>.25)yaw+=(v.id>.5?1:-1)*bent*.09*Math.min(1,sp/12);
  v.w+=(yaw-v.w)*Math.min(1,dt*(v.stun>0?1.6:I.hb?5:11));v.h=wrap(v.h-v.w*dt);
  // tyres pull the slide back in; the handbrake lets it go
  const n1=Math.sin(v.h),n2=Math.cos(v.h);const vx=v.vx+(vf-(v.vx*sn+v.vz*cs))*sn,vz=v.vz+(vf-(v.vx*sn+v.vz*cs))*cs;vf=vx*n1+vz*n2;vr=-vx*n2+vz*n1;const grip=v.stun>0?1.9:I.hb?1.5:Math.min(Math.abs(vr)>5?3.6:T.g,lerp(T.g,2.7,Math.min(1,spinR)));vr*=Math.exp(-grip*dt);
@@ -440,9 +441,9 @@ const keys={},MV=()=>keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||pad.m>.3;addEve
  if(e.code==='KeyF'&&!P.car&&!act){const L=Object.keys(P.guns);if(!P.gun&&L.length){P.gun=L[0];mouse.r=0}if(P.gun){mouse.r=mouse.r?0:1;if(mouse.r)faceTarget()}}if(e.code==='Space'&&P.aim)mouse.l=2;
  if(e.code==='Enter'||e.code==='NumpadEnter')act?0:P.car?leave():enter();if(/^Digit[1-9]$/.test(e.code))buy(+e.code[5]-1);if(e.code==='KeyQ'&&!P.car){const L=[null,...Object.keys(P.guns)];P.gun=L[(L.indexOf(P.gun)+1)%L.length];if(!P.gun)P.gun=L[1]||null}if(e.code==='KeyT'&&P.car&&P.car.k==='taxi')fare?dropFare('Off duty.'):newFare();if(e.code==='KeyC')look.dist=look.dist===6?8.5:look.dist===8.5?4.6:6});
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')mouse.l=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
-// computer steering wheel (user's numbers): a press starts at 10% and holding adds 5% every 0.1 s;
-// letting go, or pressing the other way, takes off 12% every 0.1 s
-const WH={at:.1,add:.5,off:1.2};function wheel(c,dt){if(G.whC!==c){G.whC=c;G.wh=0}const d=(keys.KeyD?1:0)-(keys.KeyA?1:0);let w=G.wh;if(d&&w*d>=0)w=d*Math.min(1,Math.max(WH.at,Math.abs(w)+WH.add*dt));else{const s=Math.sign(w);w=s*Math.max(0,Math.abs(w)-WH.off*dt)}return G.wh=w}
+// computer steering wheel (user's numbers): a press starts at 20% and holding adds 10% every 0.1 s;
+// letting go, or pressing the other way, takes off 20% every 0.1 s
+const WH={at:.2,add:1,off:2};function wheel(c,dt){if(G.whC!==c){G.whC=c;G.wh=0}const d=(keys.KeyD?1:0)-(keys.KeyA?1:0);let w=G.wh;if(d&&w*d>=0)w=d*Math.min(1,Math.max(WH.at,Math.abs(w)+WH.add*dt));else{const s=Math.sign(w);w=s*Math.max(0,Math.abs(w)-WH.off*dt)}return G.wh=w}
 // computer: A and D turn you and the view follows. There is no separate looking around.
 let turnT=0;function lookKeys(dt){if(G.talk)return;assist(dt);if(PHONE)return;if(P.car){look.idle=9;return}const x=(keys.KeyD?1:0)-(keys.KeyA?1:0);look.idle=0;if(x){turnT+=dt;const r=P.scope?EYE/.577/P.zoom*1.6:P.aim?1.6:2.7;look.y-=x*r*(P.aim?.3+.7*Math.min(1,turnT/.5):.5+.5*Math.min(1,turnT/.2))*dt}else turnT=0;
  let q=.14;if(P.aim){q=.012;let bs=.22;for(const p of store?[...PED,...store.staff]:PED){if(p.down||p.safe||Math.hypot(p.x-P.x,p.z-P.z)>110)continue;const t=aimAt(p),a=Math.abs(wrap(t[0]-look.y));if(a<bs&&sight(P.x,P.z,p.x,p.z,1.4)>.95){bs=a;q=t[1]}}}look.p+=(q-look.p)*Math.min(1,dt*(P.aim?14:4))}
