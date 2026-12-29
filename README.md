@@ -1,3 +1,5 @@
+[![Crosstown: stealing a yellow cab in Midtown](cover.png)](https://samuelmiddleton200.github.io/crosstown/)
+
 # Crosstown
 
 An open-world driving game set in the real streets of Midtown Manhattan. It has a 12-part story with two endings, and it runs in the browser on a computer or a phone.
