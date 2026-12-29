@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import{settle}from'./lean.js';import * as THREE from 'three';
 import{box,cyl,ball,tint,join}from'./models.js';
 import{SHOPS_IN,addPost,addWall}from'./world.js';
 import{J,cv,lit,pic,rod,FONT}from'./shop.js';
@@ -31,5 +31,5 @@ export function buildGarages(scene){let ft=null;const out=[];for(const s of SHOP
   s.at=(x,z)=>[s.x+s.ux*x+s.nx*z,s.z+s.uz*x+s.nz*z];s.loc=(X,Z)=>{const dx=X-s.x,dz=Z-s.z;return[dx*s.ux+dz*s.uz,dx*s.nx+dz*s.nz]};s.hw=hw;s.D=D;s.face=Math.atan2(s.nx,s.nz);
   addWall([...s.at(-hw,-D+.85),...s.at(hw,-D+.85),1]);addWall([...s.at(hw-.95,-4.2),...s.at(hw-.95,-8.1),1]);addWall([...s.at(-hw+.85,-4.3),...s.at(-hw+.85,-7.5),1]);
   const bar=[...s.at(-DOOR,-.1),...s.at(DOOR,-.1),H];addWall(bar);const shut=bar.slice();s.block=on=>{if(on===s.shut)return;s.shut=on;for(let i=0;i<4;i++)bar[i]=on?shut[i]:1e7+i};s.block(true);
-  Object.assign(s,{g,det,door,open:0,clerk:[-hw+1.5,-3.6]});out.push(s)}return out}
+  Object.assign(s,{g,det,door,open:0,clerk:[-hw+1.5,-3.6]});settle(g);settle(det);out.push(s)}return out}
 export const GDOOR=DH;

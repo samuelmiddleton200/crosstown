@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import MAP from '../data/map.json';
-import{groundMat,wornPaint,curbFace}from'./ground.js';
+import{groundMat,wornPaint,curbFace}from'./ground.js';import{LV,PBag as Bag,tiles,push,pack,forget,once}from'./lean.js';
 export const hash=(a,b=0)=>{const s=Math.sin(a*127.1+b*311.7+17.3)*43758.5453;return s-Math.floor(s)};
 export const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export const lerp=(a,b,t)=>a+(b-a)*t;
@@ -124,19 +124,16 @@ const nearDoor=(x,z)=>STATIONS.some(s=>Math.hypot(x-s.x,z-s.z)<5.6)||ATMS.some(s
 
 /* ---------- textures drawn in code ---------- */
 function canvas(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return c}
-function tex(c,rep=true){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
+function tex(c,rep=true){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return once(t)}
 const speck=(g,w,h,n,cols,s=1)=>{for(let i=0;i<n;i++){g.fillStyle=cols[i%cols.length];g.fillRect(Math.random()*w,Math.random()*h,s+Math.random()*s,s+Math.random()*s)}};
 const grass=()=>tex(canvas(512,512,(g,w,h)=>{g.fillStyle='#4d6b34';g.fillRect(0,0,w,h);speck(g,w,h,16000,['#577a3a','#42602d','#648846','#3b5528'],1.6)}));
 const STORES=['DELI & GROCERY','PIZZA','LOCKSMITH','FLOWERS','PHARMACY','COFFEE','BAGELS','LIQUORS','DRY CLEANERS','NAIL SALON','DINER','BARBER SHOP','HARDWARE','BOOKS','NOODLE BAR','SHOE REPAIR','OPTICIAN','TACOS','JEWELRY','PAWN','ELECTRONICS','BAKERY','LAUNDROMAT','SUSHI','GIFTS','TAILOR','JUICE BAR','STEAKHOUSE','PARKING','IRISH PUB','FURNITURE','CAMERAS'];
-const signs=()=>tex(canvas(2048,2048,(g)=>{const C=['#7c1f1f','#1f3d6b','#1d5a3a','#222326','#8a5a14','#5b2a68','#efe7d2','#c8391f'];for(let i=0;i<64;i++){const x=(i%4)*512,y=(i>>2)*128,c=C[(i*5+(i>>3))%8],lite=c==='#efe7d2';g.fillStyle=c;g.fillRect(x,y,512,128);g.strokeStyle=lite?'#7c1f1f':'rgba(255,255,255,.35)';g.lineWidth=5;g.strokeRect(x+8,y+8,496,112);g.fillStyle=lite?'#7c1f1f':['#fff','#ffe08a','#ffd2c2'][i%3];const s=STORES[(i*7)%STORES.length];let f=76;do{g.font=`${i%3===1?'italic ':''}700 ${f}px ${['Georgia','Arial Narrow,Arial','Trebuchet MS'][i%3]}`;f-=4}while(g.measureText(s).width>440);g.textAlign='center';g.textBaseline='middle';g.fillText(s,x+256,y+68)}}),false);
+const signs=()=>tex(canvas(LV?1024:2048,LV?1024:2048,(g)=>{if(LV)g.scale(.5,.5);const C=['#7c1f1f','#1f3d6b','#1d5a3a','#222326','#8a5a14','#5b2a68','#efe7d2','#c8391f'];for(let i=0;i<64;i++){const x=(i%4)*512,y=(i>>2)*128,c=C[(i*5+(i>>3))%8],lite=c==='#efe7d2';g.fillStyle=c;g.fillRect(x,y,512,128);g.strokeStyle=lite?'#7c1f1f':'rgba(255,255,255,.35)';g.lineWidth=5;g.strokeRect(x+8,y+8,496,112);g.fillStyle=lite?'#7c1f1f':['#fff','#ffe08a','#ffd2c2'][i%3];const s=STORES[(i*7)%STORES.length];let f=76;do{g.font=`${i%3===1?'italic ':''}700 ${f}px ${['Georgia','Arial Narrow,Arial','Trebuchet MS'][i%3]}`;f-=4}while(g.measureText(s).width>440);g.textAlign='center';g.textBaseline='middle';g.fillText(s,x+256,y+68)}}),false);
 // made-up brands only
 const ADS=[['ZUMMO','COLD. LOUD. ORANGE.','#ff6a00','#ffe9c9'],['NOVA AIR','NEXT STOP: ANYWHERE','#0b2a6f','#7fd4ff'],['MOONCAKE','THE MUSICAL','#1a0b2e','#ffcf4a'],['HALO 9','A PHONE THAT LISTENS','#e9eef5','#11151c'],['PEP&PER','HOT CHICKEN 24 HRS','#c4122f','#fff2c4'],['LUMEN','WEAR THE LIGHT','#0a0a0a','#ff4fa3'],['CROSSTOWN RADIO','98.3 ALL NIGHT','#00a08a','#fff'],['TIGERLILY','NEW SCENT','#f7c9d6','#a01848'],['BIG APPLE BANK','KEEP THE CHANGE','#0f5132','#d8ffd0'],['RIOT!','LIVE ON 45TH','#f2e205','#141414'],['KOI','SODA WITH BITE','#1246d6','#ff8a5c'],['GOLDEN HOUR','ONLY IN THEATERS','#3b1206','#ffb23e'],['VELO','RIDE THE CITY','#19c2ff','#07222e'],['MAMA ROSA','SINCE 1931','#fff4dc','#b3261e'],['STATIC','SNEAKERS','#6d28d9','#d9ff5b'],['OPEN LATE','ALWAYS','#111827','#5bff9c']];
-const ads=()=>tex(canvas(2048,2048,g=>{ADS.forEach(([a,b,c,d],i)=>{const x=(i%4)*512,y=(i>>2)*512;g.save();g.beginPath();g.rect(x,y,512,512);g.clip();const gr=g.createLinearGradient(x,y,x+512,y+512);gr.addColorStop(0,c);gr.addColorStop(1,'#'+new THREE.Color(c).lerp(new THREE.Color(d),.28).getHexString());g.fillStyle=gr;g.fillRect(x,y,512,512);g.fillStyle=d;g.globalAlpha=.18;for(let k=0;k<7;k++){g.beginPath();if(i%3===0)g.arc(x+256,y+256,40+k*48,0,7);else if(i%3===1)g.rect(x+k*80-20,y,34,512);else g.arc(x+(k*97)%512,y+(k*211)%512,60,0,7);i%3===0?(g.strokeStyle=d,g.lineWidth=12,g.stroke()):g.fill()}g.globalAlpha=1;let f=150;do{g.font=`900 ${f}px Arial Black,Arial`;f-=6}while(g.measureText(a).width>450);g.textAlign='center';g.fillText(a,x+256,y+275);g.font='700 36px Arial';g.fillText(b,x+256,y+350,460);g.restore()})}),false);
+const ads=()=>tex(canvas(LV?512:2048,LV?512:2048,g=>{if(LV)g.scale(.25,.25);ADS.forEach(([a,b,c,d],i)=>{const x=(i%4)*512,y=(i>>2)*512;g.save();g.beginPath();g.rect(x,y,512,512);g.clip();const gr=g.createLinearGradient(x,y,x+512,y+512);gr.addColorStop(0,c);gr.addColorStop(1,'#'+new THREE.Color(c).lerp(new THREE.Color(d),.28).getHexString());g.fillStyle=gr;g.fillRect(x,y,512,512);g.fillStyle=d;g.globalAlpha=.18;for(let k=0;k<7;k++){g.beginPath();if(i%3===0)g.arc(x+256,y+256,40+k*48,0,7);else if(i%3===1)g.rect(x+k*80-20,y,34,512);else g.arc(x+(k*97)%512,y+(k*211)%512,60,0,7);i%3===0?(g.strokeStyle=d,g.lineWidth=12,g.stroke()):g.fill()}g.globalAlpha=1;let f=150;do{g.font=`900 ${f}px Arial Black,Arial`;f-=6}while(g.measureText(a).width>450);g.textAlign='center';g.fillText(a,x+256,y+275);g.font='700 36px Arial';g.fillText(b,x+256,y+350,460);g.restore()})}),false);
 
 /* ---------- mesh building helpers ---------- */
-class Bag{constructor(){this.p=[];this.n=[];this.c=[];this.w=[];this.s=[]}
-  v(x,y,z,nx,ny,nz,col,a,b,c,d,st,seed){this.p.push(x,y,z);this.n.push(nx,ny,nz);this.c.push(col.r,col.g,col.b);this.w.push(a,b,c,d);this.s.push(st,seed)}
-  geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setAttribute('aW',new THREE.Float32BufferAttribute(this.w,4));g.setAttribute('aS',new THREE.Float32BufferAttribute(this.s,2));return g}}
 export const U={night:{value:0},time:{value:0},signs:{value:null},ads:{value:null}};
 export function cityMaterial(far=false){
   const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0});
@@ -205,17 +202,17 @@ function wallsAndRoof(bag,p,lo,h,style,col,seed,roof,rh,ground,ex=null,opens=nul
   const n=p.length/2;let cx=0,cz=0,ar=0;for(let i=0;i<n;i++){const j=(i+1)%n;cx+=p[i*2]/n;cz+=p[i*2+1]/n;ar+=p[i*2]*p[j*2+1]-p[j*2]*p[i*2+1]}ar=Math.abs(ar/2);
   if(roof&&ar<2500){if(!rh)rh=Math.min((h-lo)*.6,Math.sqrt(ar)*.45);rh=Math.min(rh,h-lo)}else rh=0;
   const top=h-rh,g=ground&&top-lo>6?4.6:0,fh0=style===1?3.9:3.5,body=top-lo-g,fl=Math.max(1,Math.round((body-1)/fh0)),fh=body/(fl+.28);
-  for(let i=0;i<n&&top-lo>.3;i++){const j=(i+1)%n,ax=p[i*2],az=p[i*2+1],bx=p[j*2],bz=p[j*2+1],dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz);if(l<.05)continue;const nx=dz/l,nz=-dx/l;
+  for(let i=0;i<n&&top-lo>.3;i++){const j=(i+1)%n;let ax=p[i*2],az=p[i*2+1],bx=p[j*2],bz=p[j*2+1];const dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz);if(l<.05)continue;const nx=dz/l,nz=-dx/l;{const o=p.out&&p.out[i];if(o){ax+=nx*o;bx+=nx*o;az+=nz*o;bz+=nz*o}}
     const quad=(y0,y1,u,v0,v1,z,st)=>{const V=(x,zz,y,a,b)=>bag.v(x,y,zz,nx,0,nz,col,a,b,z,0,st,seed);V(bx,bz,y0,0,v0);V(ax,az,y0,u,v0);V(ax,az,y1,u,v1);V(bx,bz,y0,0,v0);V(ax,az,y1,u,v1);V(bx,bz,y1,0,v1)};
     const op=opens&&opens.find(o=>o.i===i);if(op){const X=t=>[bx+(ax-bx)*t,bz+(az-bz)*t],part=(t0,t1,y0,y1,u0,u1,v0,v1,st,cc)=>{const A=X(t0),B=X(t1);for(const[P,y,u,v]of[[A,y0,u0,v0],[B,y0,u1,v0],[B,y1,u1,v1],[A,y0,u0,v0],[B,y1,u1,v1],[A,y1,u0,v1]])bag.v(P[0],y,P[1],nx,0,nz,cc,u,v,0,0,st,seed)},t0=op.q/op.k,t1=(op.q+2)/op.k;if(op.q)part(0,t0,lo,lo+g,0,op.q-1e-4,0,.9999,4,col);if(op.q+2<op.k)part(t1,1,lo,lo+g,op.q+2+1e-4,op.k,0,.9999,4,col);part(t0,t1,SHOPS_IN.some(s=>s.b===opens[0].b&&s.dw>1)?3.75:3.18,lo+g,0,0,0,0,3,col)}
     else if(g){const k=l<2.4?0:Math.max(1,Math.round(l/5));quad(lo,lo+g,k||.04,k?0:.02,k?.9999:.04,0,k?4:3)}
     const bays=l<1.6?0:Math.max(1,Math.round(l/(style===1?1.7:style===2?2.3:2.7)));quad(lo+g,top,bays,bays?0:900,bays?fl+.28:901,bays?fl:0,style);
-    if(ex){const slab=(t0,t1,y0,y1,d,front,c,d0=0)=>{ // a box standing out from the wall
+    if(ex&&!(p.hid&&p.hid[i])){const slab=(t0,t1,y0,y1,d,front,c,d0=0)=>{ // a box standing out from the wall
         const X=(t,o)=>[bx+(ax-bx)*t+nx*o,bz+(az-bz)*t+nz*o],[p0,p1,w0,w1]=[X(t0,d),X(t1,d),X(t0,d0),X(t1,d0)],F=(P,N,cc,W)=>{for(const k of[0,1,2,0,2,3]){const q=P[k],w=W?W[k]:[0,0];bag.v(q[0],q[1],q[2],...N,cc,w[0],w[1],0,0,W?4:3,seed)}},v=(p,y)=>[p[0],y,p[1]];
         F([v(p0,y0),v(p1,y0),v(p1,y1),v(p0,y1)],[nx,0,nz],c,front);F([v(p0,y1),v(p1,y1),v(w1,y1),v(w0,y1)],[0,1,0],c);F([v(w0,y0),v(w1,y0),v(p1,y0),v(p0,y0)],[0,-1,0],c);F([v(w0,y0),v(p0,y0),v(p0,y1),v(w0,y1)],[(bx-ax)/l,0,(bz-az)/l],c);F([v(p1,y0),v(w1,y0),v(w1,y1),v(p1,y1)],[(ax-bx)/l,0,(az-bz)/l],c)};
       if(g&&l>=2.4){const k=Math.max(1,Math.round(l/5));for(let b=0;b<k;b++){if(op&&(b===op.q||b===op.q+1))continue;{const t=(b+.5)/k,X=bx+(ax-bx)*t+nx*.6,Z=bz+(az-bz)*t+nz*.6;if(!op&&inRoom(X,Z))continue}const u=t=>b+t;slab((b+.02)/k,(b+.98)/k,lo+g*.72,lo+g*.96,.2,[[u(.02),.72],[u(.98),.72],[u(.98),.96],[u(.02),.96]],TRIM);
           slab((b-.035)/k<0?0:(b-.035)/k,(b+.035)/k,lo,lo+g*.72,.13,null,col);const H=hash(b+seed*77,i);if(H<.34&&l/k>2.6){const c=AWN[Math.floor(H*29)%AWN.length],t0=(b+.05)/k,t1=(b+.95)/k,X=(t,o)=>[bx+(ax-bx)*t+nx*o,bz+(az-bz)*t+nz*o],y0=lo+g*.7,y1=lo+g*.57,a=X(t0,.14),d=X(t1,.14),e=X(t0,1.15),f=X(t1,1.15),tri=(P,N)=>{for(const[K,e]of[[P,1],[[P[0],P[2],P[1]],.55]])for(const q of K)bag.v(q[0],q[2],q[1],...N,e===1?c:AWD[AWN.indexOf(c)],0,0,0,0,3,seed)};
-            tri([[...e,y1],[...f,y1],[...d,y0],[...e,y1],[...d,y0],[...a,y0]],[nx*.5,.86,nz*.5]);tri([[...f,y1],[...e,y1],[...a,y0],[...f,y1],[...a,y0],[...d,y0]],[-nx*.4,-.9,-nz*.4]);tri([[...e,y1-.24],[...f,y1-.24],[...f,y1],[...e,y1-.24],[...f,y1],[...e,y1]],[nx,0,nz]);tri([[...f,y1-.24],[...e,y1-.24],[...e,y1],[...f,y1-.24],[...e,y1],[...f,y1]],[-nx,0,-nz]);tri([[...a,y1],[...e,y1],[...a,y0],[...a,y1],[...a,y0],[...e,y1]],[(bx-ax)/l,.3,(bz-az)/l]);tri([[...d,y1],[...f,y1],[...d,y0],[...d,y1],[...d,y0],[...f,y1]],[(ax-bx)/l,.3,(az-bz)/l])}}
+            tri([[...e,y1],[...f,y1],[...d,y0],[...e,y1],[...d,y0],[...a,y0]],[nx*.5,.86,nz*.5]);const u=.07;tri([[...f,y1-u],[...e,y1-u],[...a,y0-u],[...f,y1-u],[...a,y0-u],[...d,y0-u]],[-nx*.4,-.9,-nz*.4]);tri([[...e,y1-.24],[...f,y1-.24],[...f,y1],[...e,y1-.24],[...f,y1],[...e,y1]],[nx,0,nz]);tri([[...f,y1-.24],[...e,y1-.24],[...e,y1],[...f,y1-.24],[...e,y1],[...f,y1]],[-nx,0,-nz]);tri([[...a,y1],[...e,y1],[...a,y0],[...a,y1],[...a,y0],[...e,y1]],[(bx-ax)/l,.3,(bz-az)/l]);tri([[...d,y1],[...f,y1],[...d,y0],[...d,y1],[...d,y0],[...f,y1]],[(ax-bx)/l,.3,(az-bz)/l])}}
         slab(0,1,lo+g-.06,lo+g+.24,.26,null,STONE)}
       if(style!==1&&l>1.2){const T=.34/l;if(!rh)slab(-T,1+T,top-.75,top+.35,.34,null,lighter);if(!rh)slab(-T*.5,1+T*.5,top-1.05,top-.75,.17,null,lighter);
         const fe=ex.esc;if(fe&&style!==1&&g&&l>9&&top<42&&top>13&&hash(seed*91,i)<.42){const m=nearestEdge((ax+bx)/2+nx*6,(az+bz)/2+nz*6,1);if(m&&m.d<m.e.w/2+9){const fhh=(top-lo-g)/(fl+.28),t=.3+.4*hash(i,seed*13),x=bx+(ax-bx)*t+nx*.02,z=bz+(az-bz)*t+nz*.02;for(let f=0;f<fl;f++)fe.push([x,lo+g+f*fhh+.32,z,Math.atan2(-nz,nx),fhh/3.1])}}}}}
@@ -227,8 +224,18 @@ function wallsAndRoof(bag,p,lo,h,style,col,seed,roof,rh,ground,ex=null,opens=nul
   }else{const ct=[];for(let i=0;i<n;i++)ct.push(new THREE.Vector2(p[i*2],p[i*2+1]));for(const f of THREE.ShapeUtils.triangulateShape(ct,[])){const[a,b,c]=f.map(k=>ct[k]),s=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);for(const q of s<0?[a,b,c]:[a,c,b])bag.v(q.x,top,q.y,0,1,0,rc,0,0,0,0,3,seed)}}
   return{cx,cz,ar,top}}
 
+// The map has buildings that share a wall in exactly the same place, and those flicker as the camera moves. Where that
+// happens, the taller one (or the one with a real door) is moved a few centimetres out so it always wins.
+export function unstick(){const E=[],G=new Map(),K=8;for(const b of BLD){const p=b.p,n=p.length/2;for(let i=0;i<n;i++){const j=(i+1)%n,ax=p[i*2],az=p[i*2+1],dx=p[j*2]-ax,dz=p[j*2+1]-az,l=Math.hypot(dx,dz);if(l<.4)continue;const nx=dz/l,nz=-dx/l;E.push({b,i,l,ux:dx/l,uz:dz/l,ax,az,nx,nz,off:0,w:(opensOf(b)?1e6:0)+b.h*100+b.i*1e-4})}}
+  for(const e of E){const S=new Set(),m=Math.ceil(e.l/4);for(let k=0;k<=m;k++){const t=e.l*k/m;S.add(Math.floor((e.ax+e.ux*t)/K)*20011+Math.floor((e.az+e.uz*t)/K))}e.S=S;for(const k of S){let a=G.get(k);if(!a)G.set(k,a=[]);a.push(e)}}
+  E.sort((a,b)=>a.w-b.w);let hits=0;for(const e of E){const seen=new Set();let need=0;for(const k of e.S)for(let q=0;q<9;q++)for(const o of G.get(k+(q%3-1)*20011+(q/3|0)-1)||[]){if(o===e||o.b===e.b||o.w>=e.w||seen.has(o))continue;seen.add(o);if(e.nx*o.nx+e.nz*o.nz<.996||Math.min(e.b.h,o.b.h)-Math.max(e.b.lo,o.b.lo)<.3)continue;
+      const t0=(o.ax-e.ax)*e.ux+(o.az-e.az)*e.uz,t1=t0+o.l*(o.ux*e.ux+o.uz*e.uz),lo=Math.max(0,Math.min(t0,t1)),hi=Math.min(e.l,Math.max(t0,t1));if(hi-lo<.25)continue;const d=(o.ax-e.ax)*e.nx+(o.az-e.az)*e.nz,s=(o.nx*e.ux+o.nz*e.uz),D=d; // how far the other wall sits in front of this one
+      if(Math.abs(D)<.16){need=Math.max(need,D+o.off+.07);if(hi-lo>o.l*.7&&e.b.lo<=o.b.lo+.5&&!opensOf(o.b))(o.b.p.hid||(o.b.p.hid={}))[o.i]=1}}
+    if(need>0){e.off=Math.min(.45,need);(e.b.p.out||(e.b.p.out={}))[e.i]=e.off;hits++}}return[hits,E.length]}
+
 export const LAMPS=[],HYD=[],SIGNALS=[],VENTS=[],PARKED=[];
 export function buildWorld(scene){
+  unstick();
   U.signs.value=signs();U.ads.value=ads();
   const cityMat=cityMaterial(),farMat=cityMaterial(true),chunks=new Map(),outer=new Map();
   const chunkAt=(x,z)=>{const i=Math.floor(x/CH),j=Math.floor(z/CH),k=i+','+j;let c=chunks.get(k);if(!c)chunks.set(k,c={k,x:(i+.5)*CH,z:(j+.5)*CH,b:[],trees:[],lamps:[],hyds:[],sigs:[],props:[],near:null});return c};
@@ -239,21 +246,21 @@ export function buildWorld(scene){
     if(st===1){const g=GLASS[Math.floor(seed*GLASS.length)];col=b.col?col.lerp(g,.5):g.clone()}
     const L=col.r*.3+col.g*.6+col.b*.1;if(L<.06)col.lerp(new THREE.Color('#77726c'),.5);if(L>.62)col.multiplyScalar(.62/L);return b.sty={seed,col,st}};
   for(const b of BLD)chunkAt(b.p[0],b.p[1]).b.push(b);
-  for(const c of chunks.values()){const bag=new Bag();for(const b of c.b){const{seed,col,st}=styled(b);wallsAndRoof(bag,b.p,b.lo,b.h,st,col,seed,b.roof,b.rh,!!opensOf(b),null,opensOf(b))}c.far=new THREE.Mesh(bag.geo(),farMat);scene.add(c.far)}
+  for(const c of chunks.values()){const bag=new Bag();for(const b of c.b){const{seed,col,st}=styled(b);wallsAndRoof(bag,b.p,b.lo,b.h,st,col,seed,b.roof,b.rh,!!opensOf(b),null,opensOf(b))}c.far=new THREE.Mesh(bag.geo(),farMat);push(c.far.geometry);scene.add(c.far)}
   // full detail is built a few buildings at a time so driving never stutters; returns true when finished
-  function buildNear(c,ms){const J=c.job||(c.job={bag:new Bag(),i:0,towers:[],acs:[],esc:[]}),t=performance.now();
+  function buildNear(c,ms){const J=c.job||(c.job={bag:new Bag(24000),i:0,towers:[],acs:[],esc:[]}),t=performance.now();
     while(J.i<c.b.length){const b=c.b[J.i++],{seed,col,st}=styled(b),p=b.p,r=wallsAndRoof(J.bag,p,b.lo,b.h,st,col,seed,b.roof,b.rh,b.lo<1,{esc:J.esc},opensOf(b));
       if(!b.roof&&r.ar>90&&r.ar<1600&&b.h>16&&b.h<120&&inFlat(r.cx,r.cz,p)){if(st!==1&&seed>.55)J.towers.push([r.cx+2,b.h,r.cz,.8+seed*.4]);else J.acs.push([r.cx,b.h,r.cz,seed])}
-      if(performance.now()-t>ms&&J.i<c.b.length)return false}
+      if(performance.now()-t>ms)return false}
     const m=new THREE.Mesh(J.bag.geo(),cityMat);m.castShadow=m.receiveShadow=true;c.near={mesh:m,towers:J.towers,acs:J.acs,esc:J.esc};c.job=null;return true}
   // the rest of the city, seen from a distance
   for(let x=-3400;x<3500;x+=62)for(let z=-3200;z<3000;z+=80){const cx=x+(((x/250)|0)%2)*6,side=x<-2560&&x>-2960?1:x>2700&&x<3060?1:z<-2420&&z>-2780?2:z>2230&&z<2590?2:0;if(!side||((x%248)+248)%248>190)continue;const s=hash(x,z);if(s<.08)continue;
     const w=46+s*12,d=56,h=side===2?16+Math.pow(hash(z,x),3)*130+s*18:9+Math.pow(hash(z,x),4)*95+s*10;wallsAndRoof(bagAt(cx,z),[cx,z,cx+w,z,cx+w,z+d,cx,z+d],0,h,h>60&&s>.5?1:h<26?2:0,PAL[Math.floor(s*PAL.length)],s,0,0,true)}
-  for(const b of outer.values()){const m=new THREE.Mesh(b.geo(),farMat);scene.add(m)}
+  for(const b of outer.values()){const m=new THREE.Mesh(b.geo(),farMat);push(m.geometry);scene.add(m)}
 
   /* ground: flat layers painted in order, so nothing flickers */
-  let order=-50;const layer=(tris,mat,us=1/9,y=0,keep=0)=>{const ex=tris.ex,R=[],g=new THREE.BufferGeometry(),pos=[],uv=[],nr=[];for(let i=0;i<tris.length;i+=6){const a=tris.slice(i,i+6),s=(a[2]-a[0])*(a[5]-a[1])-(a[3]-a[1])*(a[4]-a[0]);const o=s<0?[0,1,2]:[0,2,1];for(const k of o){pos.push(a[k*2],y,a[k*2+1]);uv.push(a[k*2]*us,a[k*2+1]*us);if(ex)R.push(...ex.slice(i/2*3+k*3,i/2*3+k*3+3));else R.push(99,0,0);nr.push(0,1,0)}}
-    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(nr,3));g.setAttribute('aR',new THREE.Float32BufferAttribute(R,3));mat.depthTest=false;mat.depthWrite=false;if(keep){mat.stencilWrite=true;mat.stencilRef=1;mat.stencilFunc=THREE.NotEqualStencilFunc}const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=order++;scene.add(m);return m};
+  let order=-50;const layer=(tris,mat,us=1/9,y=0,keep=0)=>{const ex=tris.ex,g=new THREE.BufferGeometry(),n=tris.length/2,gm=mat.normalMap,pos=new Float32Array(n*3),uv=mat.map&&new Float32Array(n*2),nr=new Float32Array(n*3),R=gm&&new Float32Array(n*3);let w=0;for(let i=0;i<tris.length;i+=6){const s=(tris[i+2]-tris[i])*(tris[i+5]-tris[i+1])-(tris[i+3]-tris[i+1])*(tris[i+4]-tris[i]);for(let q=0;q<3;q++,w++){const k=s<0?q:q&&3-q,x=tris[i+k*2],z=tris[i+k*2+1];pos[w*3]=x;pos[w*3+1]=y;pos[w*3+2]=z;nr[w*3+1]=1;if(uv){uv[w*2]=x*us;uv[w*2+1]=z*us}if(R){const e=i/2*3+k*3;if(ex){R[w*3]=ex[e];R[w*3+1]=ex[e+1];R[w*3+2]=ex[e+2]}else R[w*3]=99}}}
+    const B=(a,z)=>new THREE.BufferAttribute(a,z);g.setAttribute('position',B(pos,3));if(uv)g.setAttribute('uv',B(uv,2));g.setAttribute('normal',B(nr,3));if(R)g.setAttribute('aR',B(R,3));pack(g);mat.depthTest=false;mat.depthWrite=false;if(keep){mat.stencilWrite=true;mat.stencilRef=1;mat.stencilFunc=THREE.NotEqualStencilFunc}const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=order++;scene.add(m);return m};
   const quad=(t,a,b,c,d)=>t.push(...a,...b,...c,...a,...c,...d),std=o=>new THREE.MeshStandardMaterial({roughness:.95,...o});
   layer([-9000,-9000,9000,-9000,9000,9000,-9000,-9000,9000,9000,-9000,9000],std({color:'#1f4658',roughness:.22,metalness:.2}));
   const poly=(t,f)=>{const ct=[];for(let i=0;i<f.length;i+=2)ct.push(new THREE.Vector2(f[i],f[i+1]));for(const q of THREE.ShapeUtils.triangulateShape(ct,[]))for(const k of q)t.push(ct[k].x,ct[k].y)};
@@ -309,7 +316,7 @@ export function buildWorld(scene){
   for(const l of LAMPS)addPost(Object.assign(l,{r:.14}));for(const l of HYD)addPost(Object.assign(l,{r:.2}));
   for(const t of trees)chunkAt(t[0],t[1]).trees.push(t);for(const l of LAMPS)chunkAt(l.x,l.z).lamps.push(l);for(const l of HYD)chunkAt(l.x,l.z).hyds.push(l);for(const q of SIGNALS)chunkAt(q.x,q.z).sigs.push(q);
   for(const c of chunks.values())if(!c.far){c.far=new THREE.Object3D()}
-  return{chunks:[...chunks.values()],buildNear,CH}}
+  tiles(scene);return{chunks:[...chunks.values()],buildNear,CH}}
 
 /* Times Square screens */
 export function screens(scene){const pos=[],uv=[],sd=[],nr=[];let n=0;

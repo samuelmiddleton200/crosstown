@@ -44,7 +44,7 @@ export function makeStory(g){const{G,P,V,PED,TYPES,PEOPLE}=g,av=n=>Math.max(2,PE
  /* ---- talking: the camera cuts in, one line at a time ---- */
  function talk(lines,who,done){S.talk={L:lines,i:-1,who,done};G.talk=1;P.sp=0;document.body.classList.add('talk');g.release();next()}
  function next(){const T=S.talk;if(!T)return;if(++T.i>=T.L.length){S.talk=null;G.talk=0;G.photo=null;document.body.classList.remove('talk');for(const p of S.npc)p.reachR=p.reachL=null;P.reachR=P.reachL=null;$('sub').innerHTML='';g.camera0();T.done&&T.done();return}
-  const[n,l]=T.L[T.i];T.t=0;T.dur=Math.max(2.4,1.1+l.length*.058);$('sub').innerHTML=`<b>${n}</b><span>${l}</span><em>${PHONE?'Tap to go on':'Space'}</em>`;shot(n)}
+  const[n,l]=T.L[T.i];T.t=0;T.dur=Math.max(2.4,1.1+l.length*.058);$('sub').innerHTML=`<b>${n}</b><span>${l}</span><em>${PHONE?'Tap to go on':'Click to go on'}</em>`;shot(n)}
  function shot(n){const T=S.talk,o=T.who;if(!o||P.car&&hyp(o.x-P.x,o.z-P.z)>9){G.photo=null;return}const you=n==='You',F=P.car||P,A=you?o:F,B=you?F:o,dx=B.x-A.x,dz=B.z-A.z,d=hyp(dx,dz)||1,ux=dx/d,uz=dz/d;let best=null;for(const s of[.75,-.75,.45,-.45,1.1,-1.1])for(const bk of[1.0,.6,.3]){const x=A.x-ux*bk+uz*s,z=A.z-uz*bk-ux*s,k=W.sight(B.x,B.z,x,z,1.7);if(k>.99&&!W.inBuilding(x,z)){best=[x,z];break}if(best)break}
   if(!best){G.photo=null;return}const hy=(B.gy||0)+(B===P.car?1.15:1.52);G.photo={p:[best[0],1.66+(A.gy||0),best[1]],t:[B.x-ux*.1,hy,B.z-uz*.1],f:P.car?46:34}}
  /* ---- the mission runner ---- */

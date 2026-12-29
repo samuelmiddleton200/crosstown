@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import BIN from '../data/people.bin';import INFO from '../data/people.json';import PICS from './pics.js';
+import PBIN from '../data/people.bin';import{bytes,stage,LV}from'./lean.js';// every picture starts downloading at once, while the city is being built
+const PRE={};for(const k in PICS){const im=new Image();im.src=PICS[k];PRE[PICS[k]]=im}const BIN=await bytes(PBIN);import INFO from '../data/people.json';import PICS from './pics.js';
 // Realistic people. Bodies and recorded movement: Microsoft Rocketbox (MIT license, see menu).
 // Everyday walking/running/standing is worked out once at load and played back by the graphics card.
 // The player, anyone being pulled about and anyone falling get a live pose every frame instead.
 const NB=INFO.bones.length,PAR=INFO.par,bi=n=>INFO.bones.indexOf('Bip01'+(n?'_'+n:'')),B={root:0,pel:bi('Pelvis'),sp:bi('Spine'),sp2:bi('Spine2'),neck:bi('Neck'),head:bi('Head')};
 for(const s of['L','R'])for(const n of['Thigh','Calf','Foot','Clavicle','UpperArm','Forearm','Hand'])B[s+n]=bi(s+'_'+n);
-const buf=BIN.buffer.slice(BIN.byteOffset,BIN.byteOffset+BIN.length),arr=(T,r)=>new T(buf,r[0],r[1]);
+const buf=BIN.buffer,arr=(T,r)=>new T(buf,r[0],r[1]);
 const ORDER=[];{const done=new Set();while(ORDER.length<NB)for(let i=0;i<NB;i++)if(!done.has(i)&&(PAR[i]<0||done.has(PAR[i]))){done.add(i);ORDER.push(i)}}
 const V3=THREE.Vector3,Q4=THREE.Quaternion,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,sm=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)};
 export const PEOPLE=INFO.av.map(a=>a.name);const LIVE=40,ROWCAP=170;export const indoor={value:0};
@@ -25,18 +26,18 @@ export const stride=v=>{const r=sm(1.9,3,v),s=sm(4.6,6.6,v);return v/((LW+(LR-LW
 const loc=(v,w)=>v>4.6?[w?'frun':'mrun','sprint',sm(4.6,6.6,v)]:v>1.9?[w?'fwalk':'mwalk',w?'frun':'mrun',sm(1.9,3,v)]:null;
 const cyc=(c,ph)=>{const m=c.n-1;let f=(ph/6.28318%1+1)%1*m+c.o;return f%m};
 
-export function makePeople(scene,weak,groundY=()=>0){
+export function makePeople(scene,weak,groundY=()=>0,R){
   // --- movement baked into one picture ---
   const BAKE=(a,i)=>(i===1?['mwalk','mrun','sprint','midle']:a.w?['fwalk','frun','fidle','fidle2','fphone']:['mwalk','mrun','midle','midle2','mphone']);let rows=0;const start=AV.map((a,i)=>{const o={};if(i)for(const k of BAKE(a,i)){o[k]=rows;rows+=CL[k].n}return o});
   const BD=new Float32Array(rows*NB*12);AV.forEach((a,i)=>{for(const k in start[i])for(let f=0;f<CL[k].n;f++){sample(CL[k],f,QA,RA,a.k);fk(a,QA,RA);write(a,BD,start[i][k]+f)}});
-  const tx=(d,h)=>{const t=new THREE.DataTexture(d,NB*3,h,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;return t},bakeT=tx(BD,rows),LD=new Float32Array(LIVE*NB*12),liveT=tx(LD,LIVE);
+  const tx=(d,h,one)=>{one=one&&LV;const t=one?new THREE.DataTexture(Uint16Array.from(d,THREE.DataUtils.toHalfFloat),NB*3,h,THREE.RGBAFormat,THREE.HalfFloatType):new THREE.DataTexture(d,NB*3,h,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;if(one)t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t},bakeT=tx(BD,rows,1),LD=new Float32Array(LIVE*NB*12),liveT=tx(LD,LIVE);
   // --- pictures ---
-  const load=async(list,size,srgb)=>{const n=list.length,d=new Uint8Array(size*size*4*n),c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d',{willReadFrequently:true});for(let i=0;i<n;i++){if(!list[i])continue;const im=new Image();im.src=list[i];await im.decode();g.clearRect(0,0,size,size);g.drawImage(im,0,0,size,size);d.set(g.getImageData(0,0,size,size).data,i*size*size*4)}
-    const t=new THREE.DataArrayTexture(d,size,size,n);t.format=THREE.RGBAFormat;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=weak?2:8;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};return t};
+  const load=async(list,size,srgb)=>{const n=list.length,d=new Uint8Array(size*size*4*n),c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d',{willReadFrequently:true});for(let i=0;i<n;i++){if(!list[i])continue;const im=PRE[list[i]]||new Image();if(!im.src)im.src=list[i];await im.decode();delete PRE[list[i]];g.clearRect(0,0,size,size);g.drawImage(im,0,0,size,size);d.set(g.getImageData(0,0,size,size).data,i*size*size*4)}
+    const t=new THREE.DataArrayTexture(d,size,size,n);t.format=THREE.RGBAFormat;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=weak?2:8;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null;t.onUpdate=null};c.width=c.height=1;R.initTexture(t);return t};
   const empty=new THREE.DataArrayTexture(new Uint8Array(4),1,1,1);empty.needsUpdate=true;
   const set=hero=>({bk:{value:bakeT},lv:{value:liveT},tB:{value:empty},tH:{value:empty},tN:{value:empty},uIn:indoor}),U=[set(0),set(1)];
   const crowd=AV.map((_,i)=>i).slice(1);
-  const ready=(async()=>{const S=weak?512:1024;U[0].tB.value=await load(crowd.flatMap(i=>[PICS[i+'b'],PICS[i+'h']]),S,true);U[0].tH.value=await load(crowd.map(i=>PICS[i+'o']),weak?256:512,true);U[1].tB.value=await load([PICS['0b'],PICS['0h']],weak?1024:2048,true);U[1].tH.value=await load([PICS['0o']],1024,true);U[1].tN.value=await load([PICS['0bn'],PICS['0hn']],1024,false)})();
+  const ready=(async()=>{const S=LV?LV>1?128:256:weak?512:1024;U[0].tB.value=await load(crowd.flatMap(i=>[PICS[i+'b'],PICS[i+'h']]),S,true);U[0].tH.value=await load(crowd.map(i=>PICS[i+'o']),LV?LV>2?128:256:weak?256:512,true);U[1].tB.value=await load([PICS['0b'],PICS['0h']],LV?LV>1?512:1024:weak?1024:2048,true);U[1].tH.value=await load([PICS['0o']],1024,true);U[1].tN.value=await load([PICS['0bn'],PICS['0hn']],1024,false)})();
   const HEAD=`attribute vec4 aS,aW,iP,iA,iB,iC;attribute float aL;uniform sampler2D bk,lv;varying vec3 vT;varying vec3 vC;varying float vLay;
 mat4 one4(sampler2D t,int b,int r){vec4 a=texelFetch(t,ivec2(b*3,r),0),c=texelFetch(t,ivec2(b*3+1,r),0),d=texelFetch(t,ivec2(b*3+2,r),0);return mat4(a.x,c.x,d.x,0.,a.y,c.y,d.y,0.,a.z,c.z,d.z,0.,a.w,c.w,d.w,1.);}
 mat4 bone(int b){mat4 m=mat4(1.);if(iB.w>.5){m=one4(lv,b,int(iA.x+.5));return m;}m=one4(bk,b,int(iA.x+.5));if(iA.z>.01)m=m*(1.-iA.z)+one4(bk,b,int(iA.y+.5))*iA.z;if(iA.w>.01){mat4 n=one4(bk,b,int(iB.x+.5));if(iB.z>.01)n=n*(1.-iB.z)+one4(bk,b,int(iB.y+.5))*iB.z;m=m*(1.-iA.w)+n*iA.w;}return m;}

@@ -4,3 +4,5 @@ node_modules/
 prof_*/
 __pycache__/
 *.jpg
+source/web/
+source/out.js
