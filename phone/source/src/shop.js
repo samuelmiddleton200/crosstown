@@ -1,10 +1,10 @@
-import{once}from'./lean.js';import * as THREE from 'three';
+import{once,settle}from'./lean.js';import * as THREE from 'three';
 import{box,cyl,ball,tint,join}from'./models.js';
 import{SHOPS_IN,addPost,addWall}from'./world.js';
 import{LOOK,furnish}from'./rooms.js';
 // Walk-in shops. Local frame: x along the shop front, z toward the street (0 = the front), room at negative z.
 const V=(...a)=>new THREE.Vector3(...a),J=a=>{const g=join(a.map(q=>q.index?q.toNonIndexed():q));for(const k in g.attributes)if(!['position','normal','color'].includes(k))g.deleteAttribute(k);return g};
-const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return once(t)};
+const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w/2;c.height=h/2;const x2=c.getContext('2d');x2.scale(.5,.5);f(x2,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return once(t)};
 const lit=(m,k)=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*${k};`)};m.customProgramCacheKey=()=>'lit'+k;return m};
 const pic=(t,w,h,x,y,z,ry=0,k='.5')=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),lit(new THREE.MeshStandardMaterial({map:t,roughness:.6}),k));m.position.set(x,y,z);m.rotation.y=ry;return m};
 const rod=(a,b,r,c,n=8)=>{const A=V(...a),B=V(...b),d=B.clone().sub(A),g=new THREE.CylinderGeometry(r,r,d.length(),n);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()));const m=A.add(B).multiplyScalar(.5);return tint(g.translate(m.x,m.y,m.z),c)};
@@ -89,4 +89,4 @@ export function buildShops(scene){const out=[],nth={};for(const s of SHOPS_IN){i
   const wall=(x0,z0,x1,z1,h)=>addWall([...s.at(x0,z0),...s.at(x1,z1),h]);if(fx)for(const w of fx.walls)wall(...w);else{const c0=-5.52,c1=-6.3,xr=pz?hw-1.6-.02:hw-1.3;wall(-hw,c0,xr,c0,1.1);wall(-hw,c1,xr,c1,1.1);wall(xr,c0,xr,c1,1.1);wall(xr,-5.9,hw,-5.9,1.1);
   if(pz){wall(hw-1.12,-3.6,hw-1.12,-2.75,1.1);wall(hw-1.12,-3.6,hw,-3.6,1.1);wall(hw-1.12,-2.75,hw,-2.75,1.1)}else{wall(-hw+.42,-4.9,-hw+.42,-1.1,1.1);wall(-hw,-1.1,-hw+.42,-1.1,1.1);wall(hw-.95,-4.8,hw-.95,-3.9,1.1);wall(hw-.75,-3.3,hw-.75,-1.1,1.1)}}
   for(const[x,z,r]of tables){const q=s.at(x,z);addPost({x:q[0],z:q[1],r:r||.5,k:'tree'})}
-  Object.assign(s,{g,det,door,open:0,tables});out.push(s)}return out}
+  Object.assign(s,{g,det,door,open:0,tables});settle(g);settle(det);out.push(s)}return out}

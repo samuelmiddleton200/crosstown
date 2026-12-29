@@ -55,8 +55,8 @@ const last=L('ctp-run'),t0=Date.now(),beat=()=>{try{localStorage.setItem('ctp-ru
 window.ctStage=s=>{now=s;set(s,lv);beat();if(s==='playing'&&last){const q=document.getElementById('prog');if(q){const d=document.createElement('div');d.style.cssText='opacity:.6;font-size:13px;margin-top:6px';d.textContent='Last run: '+last.s+', level '+last.l+', '+last.m+' min. This run: level '+lv;q.after(d)}}if($('load'))$('load').textContent='Loading '+s+'…';if(s==='playing')setTimeout(()=>{if(ended)return;set('ok',lv);try{localStorage.setItem('ctp-good',JSON.stringify({l:lv,t:Date.now()}))}catch(e){}},20000)};
 const stop=w=>{ended=1;$('oops').style.display='grid';if($('load'))$('load').style.display='none';$('oopsm').textContent='Stopped at: '+w};
 $('b1').onclick=()=>{set('restart',1);location.reload()};
-window.ctFail=w=>{if(ended)return;ended=1;if(lv<4){set('restart',lv+1);location.reload()}else stop(w)};
+window.ctFail=w=>{if(ended)return;ended=1;if(lv<4){set('restart',4);location.reload()}else stop(w)};
 addEventListener('unhandledrejection',e=>{if($('load'))ctFail(now+': '+(e.reason?.message||e.reason))});
 addEventListener('error',e=>{if($('load')&&e.message)ctFail(now+': '+e.message)});
-if(old==='restart'||back&&old==='ok')lv=+m[2];else if(back&&old){if(m[2]==='4'){stop(old);return}lv=+m[2]+1}
+if(old==='restart'||back&&old==='ok')lv=+m[2];else if(back&&old){if(m[2]==='4'){stop(old);return}lv=4}
 window.ctL=lv;ctStage('download');const s=document.createElement('script');s.type='module';s.src='game.js?v=BUILD';s.onerror=()=>stop('download');document.body.append(s)})()</script></body></html>

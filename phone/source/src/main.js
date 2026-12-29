@@ -3,7 +3,7 @@ import{EffectComposer}from'three/examples/jsm/postprocessing/EffectComposer.js';
 import{RenderPass}from'three/examples/jsm/postprocessing/RenderPass.js';
 import{UnrealBloomPass}from'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import{OutputPass}from'three/examples/jsm/postprocessing/OutputPass.js';
-import*as W from'./world.js';import{pack,forget,stage,tick,LV}from'./lean.js';
+import*as W from'./world.js';import{pack,forget,stage,tick,LV,setR,push,settle}from'./lean.js';
 import*as M from'./models.js';
 import{propGeos,NEAR,trunkGeo,leafGeo,leafTex}from'./props.js';
 import{addDent,moved,beginDents,putDents,endDents,crushFor}from'./damage.js';import{TYPES,LIST,RIDES,pickRide,makeCars,pull,bestGear}from'./cars.js';import{buildStations,buildAtms,wallet,hotdog,moneybag}from'./street.js';import{buildGarages,GDOOR}from'./garage.js';
@@ -13,18 +13,18 @@ const{clamp,lerp,hash,NODES,EDGES,along,lanePos,lanes,insAt,axisOf,light,project
 const $=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),cash=n=>'$'+Math.round(n).toLocaleString();
 
 /* ---------- picture ---------- */
-const R=new THREE.WebGLRenderer({canvas:$('v'),antialias:LV<3,stencil:PHONE,powerPreference:'high-performance'});
-R.shadowMap.enabled=LV<4;R.shadowMap.type=THREE.PCFShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;
+const R=new THREE.WebGLRenderer({canvas:$('v'),antialias:false,stencil:PHONE,powerPreference:'high-performance'});
+setR(R);R.shadowMap.enabled=LV<4;R.shadowMap.type=THREE.PCFShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;
 const gpu=(()=>{const g=R.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):''})();
 const weak=!/NVIDIA|GeForce|RTX|GTX|Radeon RX|Arc\(TM\) [AB]/i.test(gpu);
 const QS={low:{pr:.8,aa:0,sh:1024,range:70,view:260,cars:55,peds:40,all:120,bloom:false,lights:0},medium:{pr:1,aa:2,sh:2048,range:100,view:330,cars:75,peds:60,all:165,bloom:true,lights:2},high:{pr:1.25,aa:4,sh:4096,range:150,view:400,cars:90,peds:75,all:200,bloom:true,lights:4}};
-if(PHONE){const p={pr:1.4,min:.85,aa:0,sh:1024,range:45,view:170,cars:24,peds:16,all:75,bloom:false,lights:0};QS.high={...QS.medium,cars:45,peds:35,pr:1.75};QS.medium={...p,pr:1.75,view:230,cars:36,peds:26,all:105,sh:1536,range:60};QS.auto=[p,{...p,pr:1.7,min:1,view:55,cars:26,peds:30,all:70},{...p,pr:1.25,min:.75,view:45,cars:20,peds:16,all:55},{...p,pr:1,min:.6,view:35,cars:14,peds:8,all:45,sh:512,range:32},{...p,pr:.75,min:.5,view:25,cars:9,peds:5,all:28,sh:256,range:20}][LV];QS.low={...p,pr:.9,min:.6,view:120,cars:16,peds:10,all:55,sh:512,range:32}}
+if(PHONE){const p={pr:1.4,min:.85,aa:0,sh:1024,range:45,view:170,cars:24,peds:16,all:75,bloom:false,lights:0};QS.high={...QS.medium,cars:45,peds:35,pr:1.75};QS.medium={...p,pr:1.75,view:230,cars:36,peds:26,all:105,sh:1536,range:60};QS.auto=[p,{...p,pr:2,min:1,view:55,cars:26,peds:30,all:70},{...p,pr:1.25,min:.75,view:45,cars:20,peds:16,all:55},{...p,pr:1,min:.6,view:35,cars:14,peds:8,all:45,sh:512,range:32},{...p,pr:.75,min:.5,view:25,cars:9,peds:5,all:28,sh:256,range:20}][LV];QS.low={...p,pr:.9,min:.6,view:120,cars:16,peds:10,all:55,sh:512,range:32}}
 let qName=localStorage.getItem('ctp-q')||'auto';const Qy=QS[qName]||QS.auto;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.25,[0,650,560,460,380][LV]);scene.fog=new THREE.FogExp2('#aebfcc',[0,.0031,.0036,.0044,.0053][LV]);
 const comp=new EffectComposer(R,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:Qy.aa,stencilBuffer:true,resolveDepthBuffer:false,resolveStencilBuffer:false}));comp.addPass(new RenderPass(scene,cam));
 const bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.3,.55,1);bloom.enabled=Qy.bloom;comp.addPass(bloom);comp.addPass(new OutputPass());
 // phones draw straight to the screen: no extra full-screen pass
-const DIRECT=PHONE&&!Qy.bloom,render=()=>DIRECT?R.render(scene,cam):comp.render();let PR=Math.min(devicePixelRatio||1,Qy.pr);
+const DIRECT=PHONE&&!Qy.bloom,render=()=>DIRECT?R.render(scene,cam):comp.render();let PR=Math.min(devicePixelRatio||1,Qy.pr,1.5);
 let vW=0,vH=0;function size(){const c=R.domElement;vW=c.clientWidth||innerWidth;vH=c.clientHeight||innerHeight;R.setPixelRatio(PR);R.setSize(vW,vH,false);if(!DIRECT){comp.setPixelRatio(PR);comp.setSize(vW,vH)}document.documentElement.style.setProperty('--mid',vH/2+'px');cam.aspect=vW/vH;cam.updateProjectionMatrix()}addEventListener('resize',size);setInterval(()=>{const c=R.domElement;if(c.clientWidth!==vW||c.clientHeight!==vH)size()},400);
 const sun=new THREE.DirectionalLight('#fff',3);sun.castShadow=true;sun.shadow.mapSize.set(Qy.sh,Qy.sh);Object.assign(sun.shadow.camera,{left:-Qy.range,right:Qy.range,top:Qy.range,bottom:-Qy.range,near:1,far:1500});sun.shadow.bias=-.0004;sun.shadow.normalBias=.08;if(PHONE)sun.shadow.autoUpdate=false;scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight('#bcd4ee','#6b6258',.6);scene.add(hemi);
@@ -225,13 +225,13 @@ const eu=new THREE.Euler();
 Object.assign(P,{av:0,seed:0,sz:1});
 
 /* ---------- shops and guns ---------- */
-const STORES=buildShops(scene),who=n=>Math.max(2,PEOPLE.indexOf(n));P.guns={};P.gun=null;P.hands={};P.shot=0;let store=null,armed=0;
+await tick();const STORES=buildShops(scene),who=n=>Math.max(2,PEOPLE.indexOf(n));P.guns={};P.gun=null;P.hands={};P.shot=0;let store=null,armed=0;
 for(const s of STORES){if(!s.clerk){s.staff=[];continue}const q=s.at(...s.clerk),c=s.staff=[mkPed(q[0],q[1],{av:who({pizza:'Male_Adult_01',guns:'Male_Adult_05',deli:['Male_Adult_13','Male_Adult_04','Female_Adult_09','Male_Adult_01'][s.n%4],liquor:['Male_Adult_05','Male_Adult_02','Male_Adult_13'][s.n%3],jewelry:s.n%2?'Business_Female_01':'Business_Male_02',clothes:s.n%2?'Female_Adult_14':'Female_Adult_03'}[s.kind]),tint:null,phone:false,h:s.face,gy:.02,seed:1})];if(s.kind==='pizza')[[-3.7,-3.85,1,'Female_Adult_08'],[-3.7,-3.85,-1,'Male_Adult_12'],[2.3,-2,-1,'Business_Male_02']].forEach(([x,z,q2,n],i)=>{const e=s.at(x,z+q2*.7);c.push(mkPed(e[0],e[1],{av:who(n),tint:null,phone:false,seat:1,hip:.52,h:s.face+(q2>0?Math.PI:0),gy:.02,seed:i*2,lean:.06}))})}
 const vG=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.45}),held={};for(const k in GUNS){const m=held[k]=new THREE.Mesh(M.join(gunParts[k]().map(g=>g.index?g.toNonIndexed():g)),vG);m.visible=false;m.castShadow=true;m.frustumCulled=false;scene.add(m)}const slice=sliceMesh();slice.visible=false;scene.add(slice);
 const flash=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({map:glowTex,color:new THREE.Color(5,3,1.2),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));flash.visible=false;scene.add(flash);let flashT=0;
 const mouse={l:0,r:0};addEventListener('contextmenu',e=>e.preventDefault());
 /* ---------- garages: sell, register, swap ---------- */
-const GAR=buildGarages(scene);let gar=null,gpage=0;G.owned=[];for(const s of GAR){const q=s.at(...s.clerk);s.staff=[mkPed(q[0],q[1],{av:who('Male_Adult_12'),tint:null,phone:false,h:s.face,gy:.02,seed:3})]}
+await tick();const GAR=buildGarages(scene);let gar=null,gpage=0;G.owned=[];for(const s of GAR){const q=s.at(...s.clerk);s.staff=[mkPed(q[0],q[1],{av:who('Male_Adult_12'),tint:null,phone:false,h:s.face,gy:.02,seed:3})]}
 const regCost=T=>Math.round(T.val*(T.val>=6e4?.3:.25)),health=c=>Math.round(clamp(c.hp,0,100)),sellPay=c=>Math.round(c.T.val*.1*health(c)/100);
 function garages(dt){gar=null;const F=focus();for(const s of GAR){const l=s.loc(F.x,F.z),d=Math.hypot(l[0],l[1]);s.g.visible=d<700;s.det.visible=d<70;if(d>70&&s.open<.01)continue;const c=P.car,half=c?c.T.L/2:.3,inside=Math.abs(l[0])<s.hw&&l[1]<1&&l[1]>-s.D;if(inside&&l[1]<-half*.6)gar=s;
   // it opens as you pull up, and stays shut for anyone the police are after
@@ -454,7 +454,7 @@ $('new').onclick=()=>{localStorage.removeItem(SAVE);G.nosave=1;location.reload()
 
 /* ---------- screen info ---------- */
 let sayT=0;function say(t,s=3){if(PHONE)t=t.replace('Press T to','Tap Taxi job to').replace('F for the scope, Space shoots. W zooms in, S zooms out.','tap Gun for the scope, then use the zoom buttons.').replace('F aims, arrows point it, Space shoots.','tap Gun, drag to aim, then Shoot.');$('say').textContent=t;$('say').classList.add('on');sayT=s}
-const MS=.5,MX=-1760,MZ=-1950,mapC=document.createElement('canvas');mapC.width=3980*MS;mapC.height=3680*MS;
+const MS=.4,MX=-1760,MZ=-1950,mapC=document.createElement('canvas');mapC.width=3980*MS;mapC.height=3680*MS;
 {const g=mapC.getContext('2d');g.fillStyle='#24495a';g.fillRect(0,0,mapC.width,mapC.height);const X=x=>(x-MX)*MS,Z=z=>(z-MZ)*MS,poly=f=>{g.beginPath();for(let i=0;i<f.length;i+=2)g.lineTo(X(f[i]),Z(f[i+1]));g.closePath();g.fill()};g.fillStyle='#2f4a35';g.beginPath();W.BOUNDS.forEach(b=>g.lineTo(X(b[0]),Z(b[1])));g.closePath();for(const[w,c]of[[34,'#2a5365'],[16,'#326175'],[5,'#d9cfae']]){g.lineWidth=w*2*MS;g.strokeStyle=c;g.lineJoin='round';g.stroke()}g.fill();g.save();g.clip();g.fillStyle='#2a3036';g.beginPath();W.INNER.forEach(b=>g.lineTo(X(b[0]),Z(b[1])));g.fill();g.fillStyle='#2f4a35';W.MAP.parks.forEach(p=>poly(p[1]));g.fillStyle='#2c4a58';W.MAP.water.forEach(poly);g.fillStyle='#3a4148';for(const b of W.BLD)if(b.lo<2.5)poly(b.p);g.restore();g.lineCap=g.lineJoin='round';for(const e of EDGES){g.strokeStyle=e.ln>2?'#aeb4b8':'#7d858b';g.lineWidth=Math.max(5,e.w*.75)*MS;g.beginPath();e.p.forEach(p=>g.lineTo(X(p[0]),Z(p[1])));g.stroke()}}
 const mm=$('mini'),mg=mm.getContext('2d');
 const miles=m=>m<161?Math.max(50,Math.round(m*3.281/50)*50)+' ft':(m/1609.34).toFixed(2)+' mi';
