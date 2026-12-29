@@ -154,9 +154,10 @@ function drive(v,I,dt){if(v.stun>0)v.stun-=dt;const bent=v.cf||0,T=v.T,TV=T.v*(1
  let ws=0;if(th>0){if(vf<0)vf+=T.br*dt*th;else{const[a,slip]=pull(T,vf,v.gear,lat,pw);vf+=a*(v.shift&&T.gears>1?.25:1)*Math.max(0,1-Math.pow(vf/TV,3))*th*dt;ws=mine?Math.min(1.1,slip):0}}
  if(th<0)vf+=(vf>.5?-T.br*Math.sqrt(1-lat*lat*.45):-5.5*(1-clamp(-vf/11,0,1)))*-th*dt;v.ws=(v.ws||0)+(ws-(v.ws||0))*Math.min(1,dt*(ws>(v.ws||0)?12:6));if(T.bike)v.ws=Math.min(v.ws,.25);const spinR=T.dr==='r'?v.ws:T.dr==='a'?v.ws*.45:0,spinF=T.dr==='f'?v.ws:T.dr==='a'?v.ws*.3:0;
  vf-=Math.sign(vf)*Math.min(sp,(.35+sp*.018+(th?0:1.1)+(I.hb?11:0)+(dead?3:0))*dt);
- const mx=.62/(1+sp*.062);v.steer+=(clamp(I.st,-1,1)*mx-v.steer)*Math.min(1,dt*(I.wh?40:Math.abs(I.st)>.05?6.5:10));
+ const mx=.62/(1+sp*.062);v.steer+=(clamp(I.st,-1,1)*mx-v.steer)*Math.min(1,dt*(I.wh?40:Math.abs(I.st)>.05?(mine&&T.bike?5:6.5):10));
  // whatever you drive turns 1.5 times as sharply as the rest of the traffic (user's request)
- const TS=mine?1.5:1;let yaw=vf/(T.L*.58)*Math.tan(v.steer)*TS;const lim=T.g*(I.hb?2:1.25)*TS/Math.max(sp,3);yaw=clamp(yaw,-lim,lim);if(I.hb&&sp>5)yaw*=1.45;yaw*=1+spinR*.26*Math.min(1,sp/9)-Math.min(.45,spinF*.45);if(bent>.25)yaw+=(v.id>.5?1:-1)*bent*.09*Math.min(1,sp/12);
+ const TS=mine?T.bike?1.2:1.5:1;let yaw=vf/(T.L*.58)*Math.tan(v.steer)*TS;const lim=T.g*(I.hb?2:1.25)*TS/Math.max(sp,3);// a bike reaches its tightest turn with the bars barely moved, so for you the turn is spread over the whole wheel: 20% wheel = 20% of the turn
+ if(mine&&T.bike){const m=.62/(1+sp*.062),full=Math.min(lim,1.75,Math.abs(vf)/(T.L*.58)*Math.tan(m)*TS);yaw=full*clamp(v.steer/m,-1,1)*Math.sign(vf)}yaw=clamp(yaw,-lim,lim);if(I.hb&&sp>5)yaw*=1.45;yaw*=1+spinR*.26*Math.min(1,sp/9)-Math.min(.45,spinF*.45);if(bent>.25)yaw+=(v.id>.5?1:-1)*bent*.09*Math.min(1,sp/12);
  v.w+=(yaw-v.w)*Math.min(1,dt*(v.stun>0?1.6:I.hb?5:11));v.h=wrap(v.h-v.w*dt);
  // tyres pull the slide back in; the handbrake lets it go
  const n1=Math.sin(v.h),n2=Math.cos(v.h);const vx=v.vx+(vf-(v.vx*sn+v.vz*cs))*sn,vz=v.vz+(vf-(v.vx*sn+v.vz*cs))*cs;vf=vx*n1+vz*n2;vr=-vx*n2+vz*n1;const grip=v.stun>0?1.9:I.hb?1.5:Math.min(Math.abs(vr)>5?3.6:T.g,lerp(T.g,2.7,Math.min(1,spinR)));vr*=Math.exp(-grip*dt);
@@ -443,6 +444,8 @@ const keys={},MV=()=>keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||pad.m>.3;addEve
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')mouse.l=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 // computer steering wheel (user's numbers): a press starts at 20% and holding adds 10% every 0.1 s;
 // letting go, or pressing the other way, takes off 20% every 0.1 s
+// phone stick: gentle near the middle, full turn at the edge; gentler still on a motorcycle
+function thumb(x,bike){const k=bike?.6:.35;return clamp(x*Math.abs(x)*k+x*(1-k),-1,1)}
 const WH={at:.2,add:1,off:2};function wheel(c,dt){if(G.whC!==c){G.whC=c;G.wh=0}const d=(keys.KeyD?1:0)-(keys.KeyA?1:0);let w=G.wh;if(d&&w*d>=0)w=d*Math.min(1,Math.max(WH.at,Math.abs(w)+WH.add*dt));else{const s=Math.sign(w);w=s*Math.max(0,Math.abs(w)-WH.off*dt)}return G.wh=w}
 // computer: A and D turn you and the view follows. There is no separate looking around.
 let turnT=0;function lookKeys(dt){if(G.talk)return;assist(dt);if(PHONE)return;if(P.car){look.idle=9;return}const x=(keys.KeyD?1:0)-(keys.KeyA?1:0);look.idle=0;if(x){turnT+=dt;const r=P.scope?EYE/.577/P.zoom*1.6:P.aim?1.6:2.7;look.y-=x*r*(P.aim?.3+.7*Math.min(1,turnT/.5):.5+.5*Math.min(1,turnT/.2))*dt}else turnT=0;
@@ -538,7 +541,7 @@ let fdt=.016;function draw(){if((propT-=fdt||.016)<=0){propT=.25;showProps()}fol
  const c=P.car;beam.intensity=c&&c.hp>0?N*90:0;if(c){beam.position.set(c.x+Math.sin(c.h)*c.T.L*.5,.85,c.z+Math.cos(c.h)*c.T.L*.5);beam.target.position.set(c.x+Math.sin(c.h)*22,.1,c.z+Math.cos(c.h)*22)}
  const t=target();{const s=!t&&story.start();sring.visible=!!s;if(s)sring.position.set(s.wx,.28,s.wz)}goal.visible=!!t;if(t){goal.position.set(t.x,.8,t.z);goal.scale.set(1,1+Math.sin(G.t*4)*.15,1)}sky.position.copy(cam.position)}
 function step(dt){G.t+=dt;story.step(dt);stores(dt);garages(dt);gunplay(dt);todo(dt);rockets(dt);W.U.time.value=G.t;G.hour=(G.hour+dt/60)%24;P.inv=Math.max(0,P.inv-dt);if(P.hp<100&&!G.over)P.hp=Math.min(100,P.hp+dt*1.5);if(G.over&&(G.over-=dt)<=0){G.over=0;respawn()}
- acting(dt);const c=P.car;if(c)drive(c,G.over||G.talk||(act&&act.k==='out')?{th:0,st:0,hb:true}:{th:(keys.KeyW?1:0)-(keys.KeyS?1:0),st:PHONE?clamp(pad.x*Math.abs(pad.x)*.35+pad.x*.65,-1,1):wheel(c,dt),wh:!PHONE,hb:!!keys.Space},dt);else if(!act&&!ride_&&!nap&&!G.talk&&!(work&&keys.KeyE&&!(work.cool>0)))walk(dt);
+ acting(dt);const c=P.car;if(c)drive(c,G.over||G.talk||(act&&act.k==='out')?{th:0,st:0,hb:true}:{th:(keys.KeyW?1:0)-(keys.KeyS?1:0),st:PHONE?thumb(pad.x,c.T.bike):wheel(c,dt),wh:!PHONE,hb:!!keys.Space},dt);else if(!act&&!ride_&&!nap&&!G.talk&&!(work&&keys.KeyE&&!(work.cool>0)))walk(dt);
  for(const v of V){if(v===c)continue;if(v.mode==='ai')ai(v,dt);else if(v.mode==='hit')hitCar(v,dt);else if(v.mode==='chase'){if(v.hp<=0){v.mode='hit';v.wasAI=false;v.hitT=0}else drive(v,story.carInput(v,dt),dt)}else if(v.mode==='cop'){if(v.hp<=0){v.mode='hit';v.wasAI=false;v.hitT=0}else{const I=COPS.input(v,dt);COPS.guard(v,dt);if(v.mode==='cop')drive(v,I,dt);const q=Math.hypot(v.vx,v.vz);if(q>TOPCOP){v.vx*=TOPCOP/q;v.vz*=TOPCOP/q;v.vf*=TOPCOP/q}}}}
  for(let i=0;i<V.length;i++){const a=V[i];if(a.mode==='parked'||a.mode==='ai')continue;for(let j=0;j<V.length;j++){const b=V[j];if(i===j||(j<i&&b.mode!=='parked'&&b.mode!=='ai'))continue;pair(a,b)}}
  for(const v of V){if(v.hp<35&&!v.dead&&Math.random()<dt*(v.hp<=0?26:9)){const x=v.x+Math.sin(v.h)*v.T.L*.36,z=v.z+Math.cos(v.h)*v.T.L*.36;smoke(x,1.1,z,v.hp<=0?.1:.55,.45);if(v.hp<=0)puff(x,1.1,z,{vy:2,l:.5,s:.7,e:.15,c:[3,1.1,.2],a:.8})}if(v.hp<=0&&!v.dead&&(v.fire=(v.fire||0)+dt)>5)boom(v)}
