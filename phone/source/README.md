@@ -19,3 +19,4 @@ What differs from ../../source/src (based on commit 5992ce6):
 - the menu shows where the last run ended (step, level, minutes), to track down crashes
 - each shape goes to the graphics chip as soon as it is built (push/settle in lean.js), so loading never holds the whole city twice. Keep the loading peak low: an iPhone 14 crashed on versions that peaked higher
 - shadows fade out at the edge of their range; sharpness changes rarely and never blanks a frame; character pictures download together
+- unstick() in world.js: about 1,500 walls in the map data sit in exactly the same place as another building and flickered; the taller one is moved out a few cm and the hidden one loses its trim. The main game has the same map data, so it can use this too
