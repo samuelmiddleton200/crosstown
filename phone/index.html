@@ -61,4 +61,4 @@ window.ctFail=w=>{if(ended)return;ended=1;if(PH&&lv<4){set('restart',4);location
 addEventListener('unhandledrejection',e=>{if($('load'))ctFail(now+': '+(e.reason?.message||e.reason))});
 addEventListener('error',e=>{if($('load')&&e.message)ctFail(now+': '+e.message)});
 if(old==='restart'||back&&old==='ok')lv=+m[2];else if(back&&old){if(m[2]==='4'){stop(old);return}lv=4}
-window.ctL=lv;ctStage('download');const s=document.createElement('script');s.type='module';s.src='game.js?v=94f570cc0d';s.onerror=()=>stop('download');document.body.append(s)})()</script></body></html>
+window.ctL=lv;ctStage('download');const s=document.createElement('script');s.type='module';s.src='game.js?v=5c2516daf9';s.onerror=()=>stop('download');document.body.append(s)})()</script></body></html>
